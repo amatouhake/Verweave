@@ -1,0 +1,6 @@
+[submodule "third_party/endweave"]
+	path = third_party/endweave
+	url = https://github.com/EndstoneMC/endweave.git
+[submodule "third_party/bedrock-protocol"]
+	path = third_party/bedrock-protocol
+	url = https://github.com/EndstoneMC/bedrock-protocol.git
