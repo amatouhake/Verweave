@@ -70,6 +70,7 @@ private:
     IncomingResult processIncomingUnsafe(void const* peer, std::string& data);
     std::shared_ptr<Session> findSession(void const* peer) const;
     std::shared_ptr<Session> createSession(std::int32_t announcedClientProtocol);
+    void failSession(Session& session);
     void logPacketOnce(Session& session, int packetId, bool incoming, char const* outcome);
     void logInfo(std::string const& message) noexcept;
     void logWarn(std::string const& message) noexcept;

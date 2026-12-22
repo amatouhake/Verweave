@@ -52,4 +52,8 @@ std::optional<std::int32_t> routeProtocolVersion(std::int32_t protocol);
 std::vector<std::int32_t> supportedProtocolVersions();
 std::optional<std::string> packetName(int packetId);
 
+// The payload of a clientbound Disconnect packet (id 5) in the given wire protocol, showing
+// `message` to the player. Empty when the protocol is older than the layout this knows.
+std::optional<std::string> disconnectPayload(std::int32_t wireProtocol, std::string_view message);
+
 } // namespace verweave::engine
