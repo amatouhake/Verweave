@@ -73,7 +73,7 @@ ConfigParseResult parseConfig(std::string_view text) {
 
 std::string defaultConfigText() {
     return "{\n"
-           "  \"mode\": \"off\",\n"
+           "  \"mode\": \"auto\",\n"
            "  \"target_protocol\": 2259,\n"
            "  \"log_packets\": false\n"
            "}\n";

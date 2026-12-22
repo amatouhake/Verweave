@@ -1,5 +1,6 @@
 #include "app/Runtime.h"
 
+#include "network/JoinHooks.h"
 #include "network/NetworkHooks.h"
 #include "network/VersionBridge.h"
 #include "verweave/Translator.h"
@@ -9,6 +10,7 @@
 #include "ll/api/io/RotatePolicy.h"
 #include "ll/api/mod/RegisterHelper.h"
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -89,25 +91,35 @@ bool Runtime::enable() {
         return false;
     }
 
-    network::start(activeConfig, std::move(log));
-    switch (activeConfig.mode) {
-    case Mode::Off:
+    if (activeConfig.mode == Mode::Off) {
+        network::start(activeConfig, std::move(log));
         mod.getLogger().info("Verweave is off (\"mode\": \"off\" in config.json)");
         return true;
-    case Mode::Auto:
-        mod.getLogger().warn(
-            "\"mode\": \"auto\" is not available yet, so Verweave is off. "
-            "Use \"manual\" to bridge every server to target_protocol."
-        );
-        return true;
-    case Mode::Manual:
-        break;
     }
+
+    network::Bridge::ServerProtocolSource serverProtocol;
+    if (activeConfig.mode == Mode::Auto) {
+        std::string joinError;
+        if (network::installJoinHooks(joinError)) {
+            joinHooksInstalled = true;
+            if (!joinError.empty()) mod.getLogger().warn("Some join hooks are not active: {}", joinError);
+            // The first packet of a connection waits at most this long for the server's answer.
+            serverProtocol = [] { return network::takeJoinedServerProtocol(std::chrono::milliseconds(1500)); };
+        } else {
+            mod.getLogger().warn(
+                "Auto mode cannot ask servers for their protocol ({}), so connections pass through unchanged. "
+                "Use \"mode\": \"manual\" instead.",
+                joinError
+            );
+        }
+    }
+    network::start(activeConfig, std::move(log), std::move(serverProtocol));
 
     std::string error;
     if (!network::installNetworkHooks(error)) {
         mod.getLogger().error("Verweave could not install its network hooks: {}", error);
         network::stop();
+        if (joinHooksInstalled && network::uninstallJoinHooks()) joinHooksInstalled = false;
         return false;
     }
     hooksInstalled = true;
@@ -118,16 +130,24 @@ bool Runtime::enable() {
         if (!versions.empty()) versions += ", ";
         versions += std::to_string(version);
     }
-    mod.getLogger().info(
-        "Verweave is on in manual mode: target protocol {}, engine protocols {}",
-        activeConfig.targetProtocol,
-        versions
-    );
+    if (activeConfig.mode == Mode::Manual) {
+        mod.getLogger().info(
+            "Verweave is on in manual mode: target protocol {}, engine protocols {}",
+            activeConfig.targetProtocol,
+            versions
+        );
+    } else {
+        mod.getLogger().info("Verweave is on in auto mode: engine protocols {}", versions);
+    }
     return true;
 }
 
 bool Runtime::disable() {
     network::stop();
+    if (joinHooksInstalled) {
+        if (network::uninstallJoinHooks()) joinHooksInstalled = false;
+        else mod.getLogger().error("Verweave could not remove one or more join hooks");
+    }
     if (!hooksInstalled) return true;
     bool const removed = network::uninstallNetworkHooks();
     if (removed) hooksInstalled = false;

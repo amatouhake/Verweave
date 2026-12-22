@@ -86,6 +86,7 @@ target("Verweave")
     add_includedirs("src", "engine/include")
     if is_plat("windows") then
         add_defines("NOMINMAX", "UNICODE")
+        add_syslinks("winhttp")
         add_cxflags("/utf-8", "/W4", "/bigobj")
         add_cxflags(
             "-Wno-microsoft-cast",
@@ -121,6 +122,7 @@ target("VerweaveTests")
         "tests/**.cpp",
         "src/app/Config.cpp",
         "src/network/BridgeDecision.cpp",
+        "src/network/ServerProtocol.cpp",
         "src/network/VersionBridge.cpp"
     )
     if is_plat("windows") then

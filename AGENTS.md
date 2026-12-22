@@ -28,6 +28,6 @@ xmake run VerweaveTests
 
 - Do not claim that joining a server works until it has been verified in game.
 - Keep hook boundary code `noexcept`-safe: translation failures drop the packet or pass it through deliberately; never let an exception escape a hook.
-- `mode` in `config.json` is `off` (default), `manual` or `auto`. Only `manual` translates today; `auto` is reserved and behaves like `off`. Do not present the configured protocol as auto-detection.
+- `mode` in `config.json` is `auto` (default), `manual` or `off`. Auto mode asks the joined server for its protocol (`src/network/JoinHooks.cpp`); manual mode uses `target_protocol`. When auto mode cannot tell, the connection passes through unchanged; never guess a protocol.
 - CI (`.github/workflows/build.yml`) builds `Verweave` and runs `VerweaveTests` on Windows. Keep it green.
 - Keep `THIRD_PARTY_NOTICES.md` and `licenses/` in sync with `xmake-requires.lock` and packaged builds.

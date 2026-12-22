@@ -3,12 +3,12 @@
         version = "1.0"
     },
     ["windows|x64"] = {
-        ["bedrockdata v26.60.5-client.11#f56260b5"] = {
+        ["bedrockdata v26.60.5-client.22#f56260b5"] = {
             repo = {
                 commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
                 url = "https://github.com/LiteLDev/xmake-repo.git"
             },
-            version = "v26.60.5-client.11"
+            version = "v26.60.5-client.22"
         },
         ["cmake#f56260b5"] = {
             repo = {

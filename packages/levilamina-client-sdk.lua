@@ -17,7 +17,7 @@ package("levilamina-client-sdk")
         "glm 1.0.1", "leveldb 1.23", "magic_enum v0.9.7", "nlohmann_json v3.12.0",
         "rapidjson 2025.02.05", "type_safe v0.2.4", "pcg_cpp v1.0.0", "pfr 2.1.1",
         "symbolprovider v1.3.0", "parallel-hashmap v2.0.0", "concurrentqueue v1.0.4",
-        "stb 2025.03.14", "bedrockdata v26.60.5-client.11")
+        "stb 2025.03.14", "bedrockdata v26.60.5-client.22")
 
     on_fetch(function(package, opt)
         if opt.system then return false end
