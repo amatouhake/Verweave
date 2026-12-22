@@ -1,11 +1,11 @@
-#include "noboundaries/Translator.h"
+#include "verweave/Translator.h"
 
 #include "endweave/protocol/handler.h"
 
 #include <bedrock/protocol/network.h>
 #include <stdexcept>
 
-namespace noboundaries::engine {
+namespace verweave::engine {
 
 namespace bp = bedrock::protocol;
 
@@ -98,4 +98,4 @@ std::optional<std::string> packetName(int packetId) {
     return std::string(name);
 }
 
-} // namespace noboundaries::engine
+} // namespace verweave::engine

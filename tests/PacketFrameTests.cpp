@@ -5,7 +5,7 @@
 void check(bool condition, std::string_view what);
 
 void testPacketFrame() {
-    using namespace noboundaries::network;
+    using namespace verweave::network;
 
     check(packetHeaderValue(193) == 193, "plain packet id header");
     check(packetHeaderValue(193, 2, 3) == (193u | (2u << 10u) | (3u << 12u)), "split-screen header bits");

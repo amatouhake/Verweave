@@ -13,15 +13,15 @@ namespace {
 
 std::string handshakeFrame(int protocol) {
     std::string payload(4, '\0');
-    noboundaries::network::writeBigEndianInt32(payload, 0, protocol);
-    return noboundaries::network::makePacketFrame(193, payload);
+    verweave::network::writeBigEndianInt32(payload, 0, protocol);
+    return verweave::network::makePacketFrame(193, payload);
 }
 
 std::string loginFrame(int protocol) {
     std::string payload(4, '\0');
-    noboundaries::network::writeBigEndianInt32(payload, 0, protocol);
+    verweave::network::writeBigEndianInt32(payload, 0, protocol);
     payload.push_back('\0');
-    return noboundaries::network::makePacketFrame(1, payload);
+    return verweave::network::makePacketFrame(1, payload);
 }
 
 std::string networkSettings2225() {
@@ -38,11 +38,11 @@ std::string networkSettings2225() {
 } // namespace
 
 void testVersionBridge() {
-    using namespace noboundaries;
+    using namespace verweave;
 
     int peer = 0;
     app::Config config;
-    config.enabled = true;
+    config.mode = verweave::app::Mode::Manual;
     config.targetProtocol = 2259;
     network::start(config, {});
     auto handshake = network::processOutgoing(&peer, handshakeFrame(2225));
@@ -84,7 +84,7 @@ void testVersionBridge() {
     network::stop();
 
     int disabledPeer = 0;
-    config.enabled = false;
+    config.mode = verweave::app::Mode::Off;
     config.targetProtocol = 2259;
     network::start(config, {});
     auto disabled = network::processOutgoing(&disabledPeer, handshakeFrame(2225));
@@ -92,7 +92,7 @@ void testVersionBridge() {
     network::stop();
 
     int unsupportedPeer = 0;
-    config.enabled = true;
+    config.mode = verweave::app::Mode::Manual;
     config.targetProtocol = 1;
     network::start(config, {});
     auto unsupported = network::processOutgoing(&unsupportedPeer, handshakeFrame(2225));

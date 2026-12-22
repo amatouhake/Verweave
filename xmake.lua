@@ -2,7 +2,7 @@ add_rules("mode.debug", "mode.release")
 set_license("LGPL-3.0-only")
 set_policy("package.requires_lock", true)
 
-local noboundariesVersion = "0.1.0"
+local verweaveVersion = "0.1.0"
 
 add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")
 
@@ -32,7 +32,7 @@ for _, schema in ipairs(os.files(path.join(bedrockRoot, "protocol", "*.py"))) do
     end
 end
 
-target("NoboundariesEngine")
+target("VerweaveEngine")
     on_load(function ()
         if os.isfile(bedrockMarker) then return end
         print("Generating bedrock-protocol codecs")
@@ -72,14 +72,14 @@ target("NoboundariesEngine")
         set_toolchains("clang-cl")
     end
 
-target("Noboundaries")
+target("Verweave")
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker", {modVersion = noboundariesVersion})
-    add_defines('NOBOUNDARIES_VERSION="' .. noboundariesVersion .. '"')
+    add_rules("@levibuildscript/modpacker", {modVersion = verweaveVersion})
+    add_defines('VERWEAVE_VERSION="' .. verweaveVersion .. '"')
     set_kind("shared")
     set_languages("c++23")
     set_symbols("debug")
-    add_deps("NoboundariesEngine")
+    add_deps("VerweaveEngine")
     add_packages("levilamina-client-sdk", "nlohmann_json")
     add_headerfiles("src/**.h")
     add_files("src/**.cpp")
@@ -109,12 +109,12 @@ target("Noboundaries")
         os.cp("licenses", destination)
     end)
 
-target("NoboundariesTests")
+target("VerweaveTests")
     set_kind("binary")
     set_default(false)
     set_languages("c++23")
     set_rundir(os.projectdir())
-    add_deps("NoboundariesEngine")
+    add_deps("VerweaveEngine")
     add_packages("nlohmann_json")
     add_includedirs("src", "engine/include")
     add_files("tests/**.cpp", "src/app/Config.cpp", "src/network/VersionBridge.cpp")

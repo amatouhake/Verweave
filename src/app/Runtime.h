@@ -4,7 +4,7 @@
 
 #include "ll/api/mod/NativeMod.h"
 
-namespace noboundaries::app {
+namespace verweave::app {
 
 class Runtime {
 public:
@@ -23,4 +23,4 @@ private:
     bool hooksInstalled = false;
 };
 
-} // namespace noboundaries::app
+} // namespace verweave::app

@@ -1,0 +1,60 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-client:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      # The bedrock-protocol compiler that generates the packet codecs needs Python 3.12 or newer.
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a # v1
+        with:
+          xmake-version: '3.1.1'
+      - name: Cache xmake packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~\AppData\Local\.xmake\packages
+          key: xmake-packages-${{ hashFiles('xmake-requires.lock') }}
+      - name: Configure client release
+        run: xmake f -a x64 -m release -p windows --target_type=client -y
+      - name: Build mod
+        run: xmake build -y Verweave
+      - name: Build tests
+        run: xmake build -y VerweaveTests
+      - name: Run tests
+        run: xmake run VerweaveTests
+      - name: Ensure dependency lock was preserved
+        run: git diff --exit-code -- xmake-requires.lock
+      - name: Write the DLL hash to the summary
+        run: |
+          $hash = (Get-FileHash bin/Verweave/Verweave.dll -Algorithm SHA256).Hash
+          "Verweave.dll SHA-256: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
+      - name: Upload development package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Verweave-windows-x64-${{ github.sha }}
+          path: bin/Verweave/
+          if-no-files-found: error
+          retention-days: 14

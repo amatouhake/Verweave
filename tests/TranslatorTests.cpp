@@ -1,4 +1,4 @@
-#include "noboundaries/Translator.h"
+#include "verweave/Translator.h"
 
 #include <bedrock/protocol/stream.hpp>
 
@@ -9,7 +9,7 @@
 void check(bool condition, std::string_view what);
 
 void testTranslator() {
-    using namespace noboundaries::engine;
+    using namespace verweave::engine;
 
     auto const supported = supportedProtocolVersions();
     check(std::ranges::find(supported, 2225) != supported.end(), "Bedrock 26.60 is supported");
