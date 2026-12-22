@@ -98,4 +98,38 @@ void testVersionBridge() {
     auto unsupported = network::processOutgoing(&unsupportedPeer, handshakeFrame(2225));
     check(unsupported.kind == network::OutgoingResult::Kind::Pass, "unsupported target passes through");
     network::stop();
+
+    // Each connection keeps its own state: closing one leaves the other translating.
+    config.mode = verweave::app::Mode::Manual;
+    config.targetProtocol = 2259;
+    network::Bridge bridge(config, {});
+    int first = 0;
+    int second = 0;
+    bridge.processOutgoing(&first, handshakeFrame(2225));
+    bridge.processOutgoing(&second, handshakeFrame(2225));
+    check(bridge.sessionCount() == 2, "two connections have two states");
+    void const* closing[] = {&first};
+    check(bridge.closePeers(closing) == 1, "closing one connection forgets one state");
+    check(bridge.sessionCount() == 1, "the other connection keeps its state");
+    std::string stillTranslated = network::makePacketFrame(143, networkSettings2225() + '\0');
+    check(bridge.processIncoming(&second, stillTranslated).kind == network::IncomingResult::Kind::Replace,
+          "the other connection still translates");
+    std::string forgotten = network::makePacketFrame(143, networkSettings2225() + '\0');
+    check(bridge.processIncoming(&first, forgotten).kind == network::IncomingResult::Kind::Pass,
+          "a closed connection passes through");
+    void const* unknown[] = {&config};
+    check(bridge.closePeers(unknown) == 0, "closing an unknown peer forgets nothing");
+
+    // A new handshake on the same peer address replaces the old state, also when it needs no bridge.
+    network::Bridge reuse(config, {});
+    int reused = 0;
+    reuse.processOutgoing(&reused, handshakeFrame(2225));
+    check(reuse.sessionCount() == 1, "bridged handshake keeps a state");
+    reuse.processOutgoing(&reused, handshakeFrame(2259));
+    check(reuse.sessionCount() == 0, "same-version handshake on a reused address drops the old state");
+
+    // Without start() there is no bridge, and the free functions pass everything through.
+    int noBridge = 0;
+    check(network::processOutgoing(&noBridge, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
+          "stopped bridge passes through");
 }

@@ -117,7 +117,12 @@ target("VerweaveTests")
     add_deps("VerweaveEngine")
     add_packages("nlohmann_json")
     add_includedirs("src", "engine/include")
-    add_files("tests/**.cpp", "src/app/Config.cpp", "src/network/VersionBridge.cpp")
+    add_files(
+        "tests/**.cpp",
+        "src/app/Config.cpp",
+        "src/network/BridgeDecision.cpp",
+        "src/network/VersionBridge.cpp"
+    )
     if is_plat("windows") then
         add_cxflags("/utf-8", "/W4", "/bigobj")
         set_toolchains("clang-cl")
