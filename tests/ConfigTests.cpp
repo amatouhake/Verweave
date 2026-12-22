@@ -9,8 +9,9 @@ void testConfig() {
 
     auto empty = parseConfig("{}");
     check(empty.warnings.empty(), "empty object has no warnings");
-    check(empty.config.mode == Mode::Off, "mode defaults off");
-    check(!bridgesToTarget(empty.config), "off mode does not bridge");
+    check(empty.config.mode == Mode::Auto, "mode defaults to auto");
+    check(!bridgesToTarget(empty.config), "auto mode does not use the fixed target");
+    check(bridgeIsActive(empty.config), "auto mode is active");
     check(empty.config.targetProtocol == 2259, "target defaults to Bedrock 26.70");
     check(!empty.config.logPackets, "packet logging defaults off");
 
@@ -28,7 +29,7 @@ void testConfig() {
 
     auto badMode = parseConfig("{\"mode\":\"on\"}");
     check(badMode.warnings.size() == 1, "unknown mode warns");
-    check(badMode.config.mode == Mode::Off, "unknown mode keeps the default");
+    check(badMode.config.mode == Mode::Auto, "unknown mode keeps the default");
 
     auto legacyOn = parseConfig("{\"enabled\":true}");
     check(legacyOn.config.mode == Mode::Manual, "legacy enabled true means manual");
@@ -47,6 +48,7 @@ void testConfig() {
     auto wrongTypes = parseConfig("{\"mode\":1,\"target_protocol\":\"2259\",\"log_packets\":1}");
     check(wrongTypes.warnings.size() == 3, "wrong field types warn");
     check(defaultConfigText().find("2259") != std::string::npos, "default config names the target");
-    check(defaultConfigText().find("\"mode\": \"off\"") != std::string::npos, "default config is off");
+    check(defaultConfigText().find("\"mode\": \"auto\"") != std::string::npos, "default config is auto");
+    check(!bridgeIsActive(parseConfig("{\"mode\":\"off\"}").config), "off mode is not active");
     check(parseConfig(defaultConfigText()).warnings.empty(), "default config parses cleanly");
 }

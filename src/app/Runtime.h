@@ -21,6 +21,7 @@ private:
     ll::mod::NativeMod& mod = *ll::mod::NativeMod::current();
     Config activeConfig;
     bool hooksInstalled = false;
+    bool joinHooksInstalled = false;
 };
 
 } // namespace verweave::app

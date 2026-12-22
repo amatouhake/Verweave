@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -48,7 +49,10 @@ struct Session;
 // Connections are identified by their BatchedNetworkPeer address.
 class Bridge {
 public:
-    Bridge(app::Config config, LogSink log);
+    // Asked for the server's protocol when a connection starts in auto mode. May wait briefly.
+    using ServerProtocolSource = std::function<std::optional<std::int32_t>()>;
+
+    Bridge(app::Config config, LogSink log, ServerProtocolSource serverProtocol = {});
     ~Bridge();
 
     Bridge(Bridge const&) = delete;
@@ -78,13 +82,14 @@ private:
 
     app::Config activeConfig;
     LogSink activeLog;
+    ServerProtocolSource serverProtocolSource;
     mutable std::mutex sessionsMutex;
     std::unordered_map<void const*, std::shared_ptr<Session>> sessions;
     std::atomic<unsigned> errorLogCount{0};
 };
 
 // The bridge the network hooks use. start() replaces it; stop() removes it.
-void start(app::Config const& config, LogSink log);
+void start(app::Config const& config, LogSink log, Bridge::ServerProtocolSource serverProtocol = {});
 void stop() noexcept;
 std::size_t closePeers(std::span<void const* const> peers) noexcept;
 

@@ -74,7 +74,10 @@ std::shared_ptr<Bridge> currentBridge() noexcept {
 
 } // namespace
 
-Bridge::Bridge(app::Config config, LogSink log) : activeConfig(std::move(config)), activeLog(std::move(log)) {
+Bridge::Bridge(app::Config config, LogSink log, ServerProtocolSource serverProtocol)
+: activeConfig(std::move(config)),
+  activeLog(std::move(log)),
+  serverProtocolSource(std::move(serverProtocol)) {
     if (app::bridgesToTarget(activeConfig) && !engine::routeProtocolVersion(activeConfig.targetProtocol)) {
         logWarn(
             "Target protocol " + std::to_string(activeConfig.targetProtocol)
@@ -120,9 +123,22 @@ void Bridge::logPacketOnce(Session& session, int packetId, bool incoming, char c
 }
 
 std::shared_ptr<Session> Bridge::createSession(std::int32_t announcedClientProtocol) {
-    if (!app::bridgesToTarget(activeConfig)) return nullptr;
+    if (!app::bridgeIsActive(activeConfig)) return nullptr;
 
-    auto const decision = decideBridge(announcedClientProtocol, activeConfig.targetProtocol);
+    std::int32_t serverProtocol = activeConfig.targetProtocol;
+    if (activeConfig.mode == app::Mode::Auto) {
+        auto const detected = serverProtocolSource ? serverProtocolSource() : std::nullopt;
+        if (!detected) {
+            logInfo(
+                "Auto mode could not find this server's protocol, so the connection passes through unchanged. "
+                "If the server is on a newer version, set \"mode\": \"manual\" and \"target_protocol\" in config.json."
+            );
+            return nullptr;
+        }
+        serverProtocol = *detected;
+    }
+
+    auto const decision = decideBridge(announcedClientProtocol, serverProtocol);
     if (decision.kind == BridgeDecision::Kind::Pass) return nullptr;
     if (decision.kind == BridgeDecision::Kind::Unsupported) {
         logWarn("Verweave passes this connection through unchanged: " + decision.reason);
@@ -176,7 +192,7 @@ void Bridge::failSession(Session& session) {
 
 OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view data) {
     OutgoingResult result;
-    if (!app::bridgesToTarget(activeConfig)) return result;
+    if (!app::bridgeIsActive(activeConfig)) return result;
     auto const frame = parsePacketFrame(data);
     if (!frame) return result;
 
@@ -256,7 +272,7 @@ OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view 
 
 IncomingResult Bridge::processIncomingUnsafe(void const* peer, std::string& data) {
     IncomingResult result;
-    if (!app::bridgesToTarget(activeConfig)) return result;
+    if (!app::bridgeIsActive(activeConfig)) return result;
     auto session = findSession(peer);
     if (!session || !session->clientbound) return result;
     if (session->failed.load()) {
@@ -360,8 +376,8 @@ void Bridge::clearSessions() noexcept {
     } catch (...) {}
 }
 
-void start(app::Config const& config, LogSink log) {
-    auto bridge = std::make_shared<Bridge>(config, std::move(log));
+void start(app::Config const& config, LogSink log, Bridge::ServerProtocolSource serverProtocol) {
+    auto bridge = std::make_shared<Bridge>(config, std::move(log), std::move(serverProtocol));
     std::lock_guard lock(activeBridgeMutex);
     activeBridge = std::move(bridge);
 }

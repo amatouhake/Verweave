@@ -91,7 +91,7 @@ Two import libraries are generated during the build and are not shipped separate
 `LeviLamina.lib` from the official LeviLamina release DLL's exports, and
 `bedrock_runtime_api.lib`, made by LiteLDev's prelink tool from
 [bedrock-runtime-data](https://github.com/LiteLDev/bedrock-runtime-data)
-v26.60.5-client.11 (MIT) for the delay-loaded `bedrock_runtime.dll`. Only import records reach
+v26.60.5-client.22 (MIT) for the delay-loaded `bedrock_runtime.dll`. Only import records reach
 `Verweave.dll`. A copy of the bedrock-runtime-data license is in
 [licenses/bedrock-runtime-data-MIT.txt](licenses/bedrock-runtime-data-MIT.txt).
 

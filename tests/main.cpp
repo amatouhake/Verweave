@@ -14,6 +14,7 @@ void testPacketFrame();
 void testConfig();
 void testTranslator();
 void testBridgeDecision();
+void testServerProtocol();
 void testVersionBridge();
 
 int main() {
@@ -21,6 +22,7 @@ int main() {
     testConfig();
     testTranslator();
     testBridgeDecision();
+    testServerProtocol();
     testVersionBridge();
     if (failures == 0) {
         std::cout << "all tests passed\n";

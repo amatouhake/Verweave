@@ -19,7 +19,7 @@ Experimental. A localhost smoke test on 2026-12-21 successfully joined a vanilla
 
 Known limits:
 
-- The server protocol is not auto-detected yet. Set `mode` to `"manual"` and the protocol in `config.json` before connecting. In manual mode every remote connection is treated as that protocol, including servers still on the client's own version; set `mode` back to `"off"` for normal servers.
+- Auto mode only finds the protocol of servers joined by address that answer `GET /v1/join` (NetherNet servers, such as BDS 26.50 and newer). For other servers, set `mode` to `"manual"` and the protocol before connecting, and set it back afterwards: in manual mode every remote connection is treated as that protocol.
 - Only servers added manually under "My Servers" are validated. Friends' worlds are refused by the client's own "game update required" check before any connection is attempted, and LAN-discovered entries fail during connection setup; both happen before the packet layer the mod translates. Realms and Featured Servers are unsupported.
 - Packets with no counterpart in the other version are dropped, as Endweave does. A packet that fails to translate closes the connection, with a message on the disconnect screen that points to `verweave.log`; continuing would leave the client and the server out of step.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors.
@@ -37,17 +37,17 @@ After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
 
 ```json
 {
-  "mode": "off",
+  "mode": "auto",
   "target_protocol": 2259,
   "log_packets": false
 }
 ```
 
 - `mode`:
-  - `"off"` (default): every packet passes through unchanged, so ordinary same-version servers keep working.
-  - `"manual"`: every remote connection is translated to `target_protocol`, including servers still on the client's own version. Set it only before joining a server that uses `target_protocol`.
-  - `"auto"`: reserved for detecting the server's protocol before connecting. It is not implemented yet and currently behaves like `"off"` with a warning in the log.
-- `target_protocol`: the exact protocol the server expects in manual mode. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.
+  - `"auto"` (default): when you join a server by address, Verweave asks it for its protocol (`GET /v1/join` on the server's port, the request the game itself makes for NetherNet servers) and waits up to 1.5 seconds for the answer at the connection's first packet. A server on your own version, an unsupported version, or one that does not answer is left alone, and the log says why.
+  - `"manual"`: every remote connection is translated to `target_protocol`, including servers still on the client's own version. Use it when auto mode cannot find a server's protocol.
+  - `"off"`: every packet passes through unchanged.
+- `target_protocol`: the exact protocol the server expects in manual mode; auto mode ignores it. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.
 - `log_packets`: logs the first translated or dropped packet of each packet type. Keep this off during normal play; movement packets are frequent.
 
 The prototype's `"enabled": true` / `false` is still read when `mode` is absent, as `"manual"` / `"off"`, with a warning. Replace it with `mode`.

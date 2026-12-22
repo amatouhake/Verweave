@@ -160,4 +160,36 @@ void testVersionBridge() {
           "packets after the failure are dropped");
     check(failing.processOutgoing(&broken, loginFrame(2225)).kind == network::OutgoingResult::Kind::Drop,
           "outgoing packets after the failure are dropped");
+
+    // Auto mode asks for the server's protocol when a connection starts.
+    app::Config automatic;
+    automatic.mode = verweave::app::Mode::Auto;
+    int asked = 0;
+    network::Bridge newer(automatic, {}, [&asked] { ++asked; return std::optional<std::int32_t>{2259}; });
+    int autoPeer = 0;
+    auto autoHandshake = newer.processOutgoing(&autoPeer, handshakeFrame(2225));
+    check(autoHandshake.kind == network::OutgoingResult::Kind::Replace, "auto mode bridges a newer server");
+    auto autoFrame = network::parsePacketFrame(autoHandshake.data);
+    check(autoFrame && network::readBigEndianInt32(autoFrame->payload) == std::optional{2259},
+          "auto mode announces the detected protocol");
+    check(asked == 1, "auto mode asks once per connection");
+    newer.processOutgoing(&autoPeer, loginFrame(2225));
+    check(asked == 1, "later packets do not ask again");
+
+    network::Bridge sameVersion(automatic, {}, [] { return std::optional<std::int32_t>{2225}; });
+    check(sameVersion.processOutgoing(&autoPeer, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
+          "auto mode passes a same-version server through");
+
+    network::Bridge undetected(automatic, {}, [] { return std::optional<std::int32_t>{}; });
+    check(undetected.processOutgoing(&autoPeer, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
+          "auto mode passes through when the protocol is unknown");
+    check(undetected.sessionCount() == 0, "unknown protocol keeps no state");
+
+    network::Bridge unsupportedServer(automatic, {}, [] { return std::optional<std::int32_t>{1}; });
+    check(unsupportedServer.processOutgoing(&autoPeer, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
+          "auto mode passes an unsupported server through");
+
+    network::Bridge noSource(automatic, {});
+    check(noSource.processOutgoing(&autoPeer, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
+          "auto mode without a protocol source passes through");
 }
