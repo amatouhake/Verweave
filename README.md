@@ -4,7 +4,14 @@ Noboundaries is an experimental LeviLamina Client mod for Minecraft: Bedrock Edi
 
 The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a 1.26.70 server (protocol 2259). The translation engine is Endweave's C++ engine, built without Endstone, together with the EndstoneMC bedrock-protocol codec library.
 
-Not an official LeviMC product; not approved by or associated with LeviMC. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.
+> [!NOTE]
+> Not an official LeviMC product. Not approved by LeviMC and not associated
+> with LeviMC. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR
+> ASSOCIATED WITH MOJANG OR MICROSOFT. Noboundaries is an independent
+> community project, published and maintained by amatouhake, who is
+> responsible for it. Contact:
+> [GitHub issues](https://github.com/amatouhake/Noboundaries/issues), or a
+> private report from the repository's Security tab.
 
 ## Status
 
@@ -17,6 +24,12 @@ Known limits:
 - Packets with no counterpart in the other version are dropped.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors.
 - Android, consoles and server-side use are unsupported.
+
+## Scope and security boundary
+
+Noboundaries translates application protocol data inside the user's own client for interoperability. It does not attempt to bypass Microsoft/Xbox authentication, connection encryption, server bans, allow lists, permissions or anti-cheat enforcement, and it does not redistribute Minecraft executables, textures, sounds or asset files. It does alter the protocol version and packet representations needed for cross-version compatibility; that can still violate a server's rules or expectations. Use it only where the server owner allows modified clients and cross-version connections.
+
+The protocol mapping tables contain identifiers, numeric ids, state names and values, block properties and fallback correspondences. They do not contain new-item textures, localized display names, sounds or behaviors, which is why unsupported new content appears as fallback content in the old client.
 
 ## Configuration
 
@@ -41,7 +54,7 @@ Restart the client after editing the file.
 Prerequisites: Windows x64, Visual Studio 2022 C++ tools, Python 3.12 or newer, xmake, and network access for xmake packages. Clone with submodules:
 
 ```powershell
-git clone --recurse-submodules <repository-url>
+git clone --recurse-submodules https://github.com/amatouhake/Noboundaries.git
 cd Noboundaries
 ```
 
@@ -71,5 +84,14 @@ The log is `<instance>/mods/Noboundaries/logs/noboundaries.log`.
 - [Endweave](https://github.com/EndstoneMC/endweave), Apache-2.0: protocol translation semantics and generated mappings.
 - [bedrock-protocol](https://github.com/EndstoneMC/bedrock-protocol), MIT: typed Bedrock packet codecs.
 - [LeviLamina](https://github.com/LiteLDev/LeviLamina), LGPL-3.0: client mod loader and SDK.
+- [JSON for Modern C++](https://github.com/nlohmann/json), MIT: configuration serialization.
 
 See `THIRD_PARTY_NOTICES.md` and the licenses directory.
+
+## License
+
+Copyright (C) 2026 amatouhake.
+
+Noboundaries is licensed under the GNU Lesser General Public License, version 3 only
+(`LGPL-3.0-only`); see [COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING).
+Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

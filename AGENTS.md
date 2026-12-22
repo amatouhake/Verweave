@@ -27,4 +27,4 @@ xmake run NoboundariesTests
 - Do not claim that joining a server works until it has been verified in game.
 - Keep hook boundary code `noexcept`-safe: translation failures drop the packet or pass it through deliberately; never let an exception escape a hook.
 - The server protocol is configured explicitly. Do not present the configured value as auto-detection.
-- Keep Endweave and bedrock-protocol license notices with packaged builds.
+- Keep `THIRD_PARTY_NOTICES.md` and `licenses/` in sync with `xmake-requires.lock` and packaged builds.
