@@ -4,7 +4,12 @@
 
 #include "ll/api/memory/Hook.h"
 #include "mc/network/BatchedNetworkPeer.h"
+#include "mc/network/NetworkPeer.h"
 #include "mc/network/NetworkSystem.h"
+
+#include <array>
+#include <cstddef>
+#include <span>
 
 namespace verweave::network {
 namespace {
@@ -12,6 +17,8 @@ namespace {
 bool sendInstalled = false;
 bool receiveInstalled = false;
 bool closeInstalled = false;
+
+constexpr std::size_t maxPeerChain = 8;
 
 LL_TYPE_INSTANCE_HOOK(
     BatchedPeerSendHook,
@@ -65,8 +72,20 @@ LL_TYPE_INSTANCE_HOOK(
     bool skipDisconnectMessage,
     ::Json::Value const& sessionSummary
 ) {
+    // Collect the closing connection's peers before the game releases them. BatchedNetworkPeer
+    // sits somewhere in the chain of decorating peers, each holding the next in mPeer.
+    std::array<void const*, maxPeerChain> peers{};
+    std::size_t count = 0;
+    try {
+        for (::NetworkPeer* peer = this->getPeerForUser(id); peer && count < peers.size();
+             peer = (*peer->mPeer).get()) {
+            peers[count++] = peer;
+        }
+    } catch (...) {
+        count = 0;
+    }
     origin(id, discoReason, messageFromServer, messageBodyOverride, skipDisconnectMessage, sessionSummary);
-    clearSessions();
+    closePeers(std::span<void const* const>(peers.data(), count));
 }
 
 } // namespace

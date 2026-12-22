@@ -2,9 +2,16 @@
 
 #include "app/Config.h"
 
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <memory>
+#include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 namespace verweave::network {
 
@@ -35,9 +42,50 @@ struct IncomingResult {
     Kind kind = Kind::Pass;
 };
 
+struct Session;
+
+// The packet bridge for one game session: its settings, its log and one state per connection.
+// Connections are identified by their BatchedNetworkPeer address.
+class Bridge {
+public:
+    Bridge(app::Config config, LogSink log);
+    ~Bridge();
+
+    Bridge(Bridge const&) = delete;
+    Bridge& operator=(Bridge const&) = delete;
+
+    OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept;
+    IncomingResult processIncoming(void const* peer, std::string& data) noexcept;
+    bool takeInjectedIncoming(void const* peer, std::string& out) noexcept;
+
+    // Forgets the connections whose peer is one of `peers`. Returns how many were forgotten.
+    std::size_t closePeers(std::span<void const* const> peers) noexcept;
+    std::size_t sessionCount() const noexcept;
+    void clearSessions() noexcept;
+
+    app::Config const& config() const { return activeConfig; }
+
+private:
+    OutgoingResult processOutgoingUnsafe(void const* peer, std::string_view data);
+    IncomingResult processIncomingUnsafe(void const* peer, std::string& data);
+    std::shared_ptr<Session> findSession(void const* peer) const;
+    std::shared_ptr<Session> createSession(std::int32_t announcedClientProtocol);
+    void logPacketOnce(Session& session, int packetId, bool incoming, char const* outcome);
+    void logInfo(std::string const& message) noexcept;
+    void logWarn(std::string const& message) noexcept;
+    void logErrorBounded(std::string const& message) noexcept;
+
+    app::Config activeConfig;
+    LogSink activeLog;
+    mutable std::mutex sessionsMutex;
+    std::unordered_map<void const*, std::shared_ptr<Session>> sessions;
+    std::atomic<unsigned> errorLogCount{0};
+};
+
+// The bridge the network hooks use. start() replaces it; stop() removes it.
 void start(app::Config const& config, LogSink log);
 void stop() noexcept;
-void clearSessions() noexcept;
+std::size_t closePeers(std::span<void const* const> peers) noexcept;
 
 OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept;
 IncomingResult processIncoming(void const* peer, std::string& data) noexcept;

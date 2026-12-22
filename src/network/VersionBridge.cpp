@@ -1,22 +1,15 @@
 #include "network/VersionBridge.h"
 
+#include "network/BridgeDecision.h"
 #include "network/PacketFrame.h"
 #include "verweave/Translator.h"
 
-#include <atomic>
 #include <deque>
-#include <memory>
-#include <mutex>
 #include <optional>
-#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 
 namespace verweave::network {
-namespace {
-
-constexpr int requestNetworkSettingsPacket = 193;
-constexpr int loginPacket = 1;
 
 struct Session {
     std::int32_t announcedClientProtocol = 0;
@@ -37,107 +30,20 @@ struct Session {
     unsigned translationErrors = 0;
 };
 
-std::mutex sessionsMutex;
-std::unordered_map<void const*, std::shared_ptr<Session>> sessions;
-app::Config activeConfig;
-std::atomic<bool> running{false};
-LogSink activeLog;
-std::atomic<unsigned> errorLogCount{0};
+namespace {
 
-void logInfo(std::string const& message) noexcept {
-    try {
-        if (activeLog.info) activeLog.info(message);
-    } catch (...) {}
-}
-
-void logWarn(std::string const& message) noexcept {
-    try {
-        if (activeLog.warn) activeLog.warn(message);
-    } catch (...) {}
-}
-
-void logErrorBounded(std::string const& message) noexcept {
-    if (errorLogCount.fetch_add(1) >= 50) return;
-    try {
-        if (activeLog.error) activeLog.error(message);
-    } catch (...) {}
-}
+constexpr int requestNetworkSettingsPacket = 193;
+constexpr int loginPacket = 1;
 
 std::string packetLabel(int packetId) {
     if (auto name = engine::packetName(packetId)) return *name + " (" + std::to_string(packetId) + ")";
     return "packet " + std::to_string(packetId);
 }
 
-std::shared_ptr<Session> findSession(void const* peer) {
-    std::lock_guard lock(sessionsMutex);
-    if (auto it = sessions.find(peer); it != sessions.end()) return it->second;
-    return nullptr;
-}
-
 bool shouldLogPacket(Session& session, int packetId, bool incoming) {
     std::lock_guard lock(session.packetLogMutex);
     auto& seen = incoming ? session.loggedClientbound : session.loggedServerbound;
     return seen.insert(packetId).second;
-}
-
-void logPacketOnce(Session& session, int packetId, bool incoming, char const* outcome) {
-    if (!activeConfig.logPackets || !shouldLogPacket(session, packetId, incoming)) return;
-    logInfo(
-        std::string(incoming ? "clientbound " : "serverbound ") + packetLabel(packetId) + " " + outcome
-        + " while translating " + std::to_string(session.clientWireProtocol) + " <-> "
-        + std::to_string(session.targetWireProtocol)
-    );
-}
-
-std::shared_ptr<Session> createSession(std::int32_t announcedClientProtocol) {
-    if (!app::bridgesToTarget(activeConfig)) return nullptr;
-    if (announcedClientProtocol == activeConfig.targetProtocol) return nullptr;
-
-    auto const clientWire = engine::routeProtocolVersion(announcedClientProtocol);
-    auto const targetWire = engine::routeProtocolVersion(activeConfig.targetProtocol);
-    if (!clientWire) {
-        logWarn("Verweave does not recognize client protocol " + std::to_string(announcedClientProtocol));
-        return nullptr;
-    }
-    if (!targetWire) {
-        logWarn("Verweave does not recognize target protocol " + std::to_string(activeConfig.targetProtocol));
-        return nullptr;
-    }
-
-    auto session = std::make_shared<Session>();
-    session->announcedClientProtocol = announcedClientProtocol;
-    session->announcedTargetProtocol = activeConfig.targetProtocol;
-    session->clientWireProtocol = *clientWire;
-    session->targetWireProtocol = *targetWire;
-
-    if (*clientWire != *targetWire) {
-        try {
-            session->serverbound = std::make_unique<engine::Translator>(*clientWire, *targetWire);
-            session->clientbound = std::make_unique<engine::Translator>(*targetWire, *clientWire);
-        } catch (std::exception const& error) {
-            logWarn(std::string("Could not create the protocol translator: ") + error.what());
-            return nullptr;
-        }
-    }
-
-    logInfo(
-        "Bridging protocol " + std::to_string(announcedClientProtocol) + " to "
-        + std::to_string(activeConfig.targetProtocol) + " (wire " + std::to_string(*clientWire) + " -> "
-        + std::to_string(*targetWire) + ")"
-    );
-    return session;
-}
-
-std::shared_ptr<Session> sessionForHandshake(void const* peer, PacketFrame const& frame) {
-    if (frame.packetId != requestNetworkSettingsPacket) return findSession(peer);
-    auto const announced = readBigEndianInt32(frame.payload);
-    if (!announced) return nullptr;
-    auto session = createSession(*announced);
-    if (!session) return nullptr;
-
-    std::lock_guard lock(sessionsMutex);
-    auto [it, inserted] = sessions.insert_or_assign(peer, session);
-    return it->second;
 }
 
 bool rewritesVersionPacket(int packetId) {
@@ -154,13 +60,113 @@ void enqueueScheduledPacketsLocked(Session& session) {
     }
 }
 
-OutgoingResult processOutgoingUnsafe(void const* peer, std::string_view data) {
+std::mutex activeBridgeMutex;
+std::shared_ptr<Bridge> activeBridge;
+
+std::shared_ptr<Bridge> currentBridge() noexcept {
+    std::lock_guard lock(activeBridgeMutex);
+    return activeBridge;
+}
+
+} // namespace
+
+Bridge::Bridge(app::Config config, LogSink log) : activeConfig(std::move(config)), activeLog(std::move(log)) {
+    if (app::bridgesToTarget(activeConfig) && !engine::routeProtocolVersion(activeConfig.targetProtocol)) {
+        logWarn(
+            "Target protocol " + std::to_string(activeConfig.targetProtocol)
+            + " is not supported; packets pass through unchanged"
+        );
+    }
+}
+
+Bridge::~Bridge() = default;
+
+void Bridge::logInfo(std::string const& message) noexcept {
+    try {
+        if (activeLog.info) activeLog.info(message);
+    } catch (...) {}
+}
+
+void Bridge::logWarn(std::string const& message) noexcept {
+    try {
+        if (activeLog.warn) activeLog.warn(message);
+    } catch (...) {}
+}
+
+void Bridge::logErrorBounded(std::string const& message) noexcept {
+    if (errorLogCount.fetch_add(1) >= 50) return;
+    try {
+        if (activeLog.error) activeLog.error(message);
+    } catch (...) {}
+}
+
+std::shared_ptr<Session> Bridge::findSession(void const* peer) const {
+    std::lock_guard lock(sessionsMutex);
+    if (auto it = sessions.find(peer); it != sessions.end()) return it->second;
+    return nullptr;
+}
+
+void Bridge::logPacketOnce(Session& session, int packetId, bool incoming, char const* outcome) {
+    if (!activeConfig.logPackets || !shouldLogPacket(session, packetId, incoming)) return;
+    logInfo(
+        std::string(incoming ? "clientbound " : "serverbound ") + packetLabel(packetId) + " " + outcome
+        + " while translating " + std::to_string(session.clientWireProtocol) + " <-> "
+        + std::to_string(session.targetWireProtocol)
+    );
+}
+
+std::shared_ptr<Session> Bridge::createSession(std::int32_t announcedClientProtocol) {
+    if (!app::bridgesToTarget(activeConfig)) return nullptr;
+
+    auto const decision = decideBridge(announcedClientProtocol, activeConfig.targetProtocol);
+    if (decision.kind == BridgeDecision::Kind::Pass) return nullptr;
+    if (decision.kind == BridgeDecision::Kind::Unsupported) {
+        logWarn("Verweave passes this connection through unchanged: " + decision.reason);
+        return nullptr;
+    }
+
+    auto session = std::make_shared<Session>();
+    session->announcedClientProtocol = decision.clientProtocol;
+    session->announcedTargetProtocol = decision.serverProtocol;
+    session->clientWireProtocol = decision.clientWire;
+    session->targetWireProtocol = decision.serverWire;
+
+    if (decision.translates()) {
+        try {
+            session->serverbound = std::make_unique<engine::Translator>(decision.clientWire, decision.serverWire);
+            session->clientbound = std::make_unique<engine::Translator>(decision.serverWire, decision.clientWire);
+        } catch (std::exception const& error) {
+            logWarn(std::string("Could not create the protocol translator: ") + error.what());
+            return nullptr;
+        }
+    }
+
+    logInfo(
+        "Bridging protocol " + std::to_string(decision.clientProtocol) + " to "
+        + std::to_string(decision.serverProtocol) + " (wire " + std::to_string(decision.clientWire) + " -> "
+        + std::to_string(decision.serverWire) + ")"
+    );
+    return session;
+}
+
+OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view data) {
     OutgoingResult result;
-    if (!running.load() || !app::bridgesToTarget(activeConfig)) return result;
+    if (!app::bridgesToTarget(activeConfig)) return result;
     auto const frame = parsePacketFrame(data);
     if (!frame) return result;
 
-    auto session = sessionForHandshake(peer, *frame);
+    std::shared_ptr<Session> session;
+    if (frame->packetId == requestNetworkSettingsPacket) {
+        // A new connection starts here. Whatever this peer address held before is replaced.
+        auto const announced = readBigEndianInt32(frame->payload);
+        if (!announced) return result;
+        session = createSession(*announced);
+        std::lock_guard lock(sessionsMutex);
+        if (session) sessions.insert_or_assign(peer, session);
+        else sessions.erase(peer);
+    } else {
+        session = findSession(peer);
+    }
     if (!session) return result;
 
     std::string rewritten;
@@ -221,9 +227,9 @@ OutgoingResult processOutgoingUnsafe(void const* peer, std::string_view data) {
     return result;
 }
 
-IncomingResult processIncomingUnsafe(void const* peer, std::string& data) {
+IncomingResult Bridge::processIncomingUnsafe(void const* peer, std::string& data) {
     IncomingResult result;
-    if (!running.load() || !app::bridgesToTarget(activeConfig)) return result;
+    if (!app::bridgesToTarget(activeConfig)) return result;
     auto session = findSession(peer);
     if (!session || !session->clientbound) return result;
     auto const frame = parsePacketFrame(data);
@@ -266,36 +272,7 @@ IncomingResult processIncomingUnsafe(void const* peer, std::string& data) {
     return result;
 }
 
-} // namespace
-
-void start(app::Config const& config, LogSink log) {
-    activeConfig = config;
-    activeLog = std::move(log);
-    running.store(app::bridgesToTarget(activeConfig));
-    if (!app::bridgesToTarget(activeConfig)) return;
-    auto const targetWire = engine::routeProtocolVersion(activeConfig.targetProtocol);
-    if (!targetWire) {
-        logWarn(
-            "Target protocol " + std::to_string(activeConfig.targetProtocol)
-            + " is not supported; packets pass through unchanged"
-        );
-    }
-}
-
-void stop() noexcept {
-    running.store(false);
-    clearSessions();
-    activeLog = {};
-}
-
-void clearSessions() noexcept {
-    try {
-        std::lock_guard lock(sessionsMutex);
-        sessions.clear();
-    } catch (...) {}
-}
-
-OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept {
+OutgoingResult Bridge::processOutgoing(void const* peer, std::string_view data) noexcept {
     try {
         return processOutgoingUnsafe(peer, data);
     } catch (...) {
@@ -304,7 +281,7 @@ OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept
     }
 }
 
-IncomingResult processIncoming(void const* peer, std::string& data) noexcept {
+IncomingResult Bridge::processIncoming(void const* peer, std::string& data) noexcept {
     try {
         return processIncomingUnsafe(peer, data);
     } catch (...) {
@@ -313,7 +290,7 @@ IncomingResult processIncoming(void const* peer, std::string& data) noexcept {
     }
 }
 
-bool takeInjectedIncoming(void const* peer, std::string& out) noexcept {
+bool Bridge::takeInjectedIncoming(void const* peer, std::string& out) noexcept {
     try {
         auto session = findSession(peer);
         if (!session) return false;
@@ -325,6 +302,68 @@ bool takeInjectedIncoming(void const* peer, std::string& out) noexcept {
     } catch (...) {
         return false;
     }
+}
+
+std::size_t Bridge::closePeers(std::span<void const* const> peers) noexcept {
+    try {
+        std::lock_guard lock(sessionsMutex);
+        std::size_t removed = 0;
+        for (auto const* peer : peers) removed += sessions.erase(peer);
+        return removed;
+    } catch (...) {
+        return 0;
+    }
+}
+
+std::size_t Bridge::sessionCount() const noexcept {
+    try {
+        std::lock_guard lock(sessionsMutex);
+        return sessions.size();
+    } catch (...) {
+        return 0;
+    }
+}
+
+void Bridge::clearSessions() noexcept {
+    try {
+        std::lock_guard lock(sessionsMutex);
+        sessions.clear();
+    } catch (...) {}
+}
+
+void start(app::Config const& config, LogSink log) {
+    auto bridge = std::make_shared<Bridge>(config, std::move(log));
+    std::lock_guard lock(activeBridgeMutex);
+    activeBridge = std::move(bridge);
+}
+
+void stop() noexcept {
+    std::shared_ptr<Bridge> old;
+    {
+        std::lock_guard lock(activeBridgeMutex);
+        old = std::move(activeBridge);
+    }
+    if (old) old->clearSessions();
+}
+
+std::size_t closePeers(std::span<void const* const> peers) noexcept {
+    auto bridge = currentBridge();
+    return bridge ? bridge->closePeers(peers) : 0;
+}
+
+OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept {
+    auto bridge = currentBridge();
+    return bridge ? bridge->processOutgoing(peer, data) : OutgoingResult{};
+}
+
+IncomingResult processIncoming(void const* peer, std::string& data) noexcept {
+    auto bridge = currentBridge();
+    return bridge ? bridge->processIncoming(peer, data) : IncomingResult{};
+}
+
+bool takeInjectedIncoming(void const* peer, std::string& out) noexcept {
+    auto bridge = currentBridge();
+    return bridge ? bridge->takeInjectedIncoming(peer, out) : false;
 }
 
 } // namespace verweave::network

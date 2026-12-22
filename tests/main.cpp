@@ -13,12 +13,14 @@ void check(bool condition, std::string_view what) {
 void testPacketFrame();
 void testConfig();
 void testTranslator();
+void testBridgeDecision();
 void testVersionBridge();
 
 int main() {
     testPacketFrame();
     testConfig();
     testTranslator();
+    testBridgeDecision();
     testVersionBridge();
     if (failures == 0) {
         std::cout << "all tests passed\n";
