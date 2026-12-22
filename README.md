@@ -21,7 +21,7 @@ Known limits:
 
 - The server protocol is not auto-detected yet. Set `mode` to `"manual"` and the protocol in `config.json` before connecting. In manual mode every remote connection is treated as that protocol, including servers still on the client's own version; set `mode` back to `"off"` for normal servers.
 - Only servers added manually under "My Servers" are validated. Friends' worlds are refused by the client's own "game update required" check before any connection is attempted, and LAN-discovered entries fail during connection setup; both happen before the packet layer the mod translates. Realms and Featured Servers are unsupported.
-- Packets with no counterpart in the other version are dropped.
+- Packets with no counterpart in the other version are dropped, as Endweave does. A packet that fails to translate closes the connection, with a message on the disconnect screen that points to `verweave.log`; continuing would leave the client and the server out of step.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors.
 - Android, consoles and server-side use are unsupported.
 

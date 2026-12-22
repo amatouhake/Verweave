@@ -28,6 +28,8 @@ struct Session {
     unsigned droppedIncoming = 0;
     unsigned droppedOutgoing = 0;
     unsigned translationErrors = 0;
+    // Set after a translation error. The connection is being closed: drop its packets.
+    std::atomic<bool> failed{false};
 };
 
 namespace {
@@ -45,6 +47,8 @@ bool shouldLogPacket(Session& session, int packetId, bool incoming) {
     auto& seen = incoming ? session.loggedClientbound : session.loggedServerbound;
     return seen.insert(packetId).second;
 }
+
+constexpr int disconnectPacket = 5;
 
 bool rewritesVersionPacket(int packetId) {
     return packetId == requestNetworkSettingsPacket || packetId == loginPacket;
@@ -149,6 +153,27 @@ std::shared_ptr<Session> Bridge::createSession(std::int32_t announcedClientProto
     return session;
 }
 
+void Bridge::failSession(Session& session) {
+    if (session.failed.exchange(true)) return;
+    // Packets after a failed one can leave the client and the server out of step, which shows
+    // up as rubber-banding or a lost inventory. Close the connection with a reason instead, as
+    // Endweave does on a server.
+    auto const message = "Verweave could not translate a packet between this client (protocol "
+                       + std::to_string(session.announcedClientProtocol) + ") and the server (protocol "
+                       + std::to_string(session.announcedTargetProtocol)
+                       + "), so it closed the connection. Details are in mods/Verweave/logs/verweave.log.";
+    auto payload = engine::disconnectPayload(session.clientWireProtocol, message);
+    if (!payload) {
+        logErrorBounded("Could not build the disconnect message; packets on this connection are now dropped");
+        return;
+    }
+    {
+        std::lock_guard lock(session.injectionMutex);
+        session.injectedIncoming.push_back(makePacketFrame(disconnectPacket, *payload));
+    }
+    logWarn("Closing the connection after a translation error");
+}
+
 OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view data) {
     OutgoingResult result;
     if (!app::bridgesToTarget(activeConfig)) return result;
@@ -168,6 +193,10 @@ OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view 
         session = findSession(peer);
     }
     if (!session) return result;
+    if (session->failed.load()) {
+        result.kind = OutgoingResult::Kind::Drop;
+        return result;
+    }
 
     std::string rewritten;
     std::string_view payload = frame->payload;
@@ -207,10 +236,8 @@ OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view 
     }
     if (translated.status == engine::TranslationResult::Status::Error) {
         ++session->translationErrors;
-        logErrorBounded(
-            "Could not translate serverbound " + packetLabel(frame->packetId) + ": " + translated.error
-            + "; the packet was dropped"
-        );
+        logErrorBounded("Could not translate serverbound " + packetLabel(frame->packetId) + ": " + translated.error);
+        failSession(*session);
         result.kind = OutgoingResult::Kind::Drop;
         return result;
     }
@@ -232,6 +259,10 @@ IncomingResult Bridge::processIncomingUnsafe(void const* peer, std::string& data
     if (!app::bridgesToTarget(activeConfig)) return result;
     auto session = findSession(peer);
     if (!session || !session->clientbound) return result;
+    if (session->failed.load()) {
+        result.kind = IncomingResult::Kind::Drop;
+        return result;
+    }
     auto const frame = parsePacketFrame(data);
     if (!frame) return result;
 
@@ -252,10 +283,8 @@ IncomingResult Bridge::processIncomingUnsafe(void const* peer, std::string& data
     }
     if (translated.status == engine::TranslationResult::Status::Error) {
         ++session->translationErrors;
-        logErrorBounded(
-            "Could not translate clientbound " + packetLabel(frame->packetId) + ": " + translated.error
-            + "; the packet was dropped"
-        );
+        logErrorBounded("Could not translate clientbound " + packetLabel(frame->packetId) + ": " + translated.error);
+        failSession(*session);
         result.kind = IncomingResult::Kind::Drop;
         return result;
     }

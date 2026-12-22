@@ -2,10 +2,12 @@
 
 #include "network/PacketFrame.h"
 
+#include <bedrock/protocol/network.h>
 #include <bedrock/protocol/stream.hpp>
 
 #include <string>
 #include <string_view>
+#include <variant>
 
 void check(bool condition, std::string_view what);
 
@@ -132,4 +134,30 @@ void testVersionBridge() {
     int noBridge = 0;
     check(network::processOutgoing(&noBridge, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
           "stopped bridge passes through");
+
+    // A packet that cannot be translated closes the connection with a reason the player sees.
+    network::Bridge failing(config, {});
+    int broken = 0;
+    failing.processOutgoing(&broken, handshakeFrame(2225));
+    std::string truncated = network::makePacketFrame(143, std::string("\x01", 1));
+    check(failing.processIncoming(&broken, truncated).kind == network::IncomingResult::Kind::Drop,
+          "untranslatable packet is dropped");
+    std::string injected;
+    check(failing.takeInjectedIncoming(&broken, injected), "untranslatable packet queues a disconnect");
+    auto disconnectFrame = network::parsePacketFrame(injected);
+    check(disconnectFrame && disconnectFrame->packetId == 5, "queued packet is a Disconnect");
+    if (disconnectFrame) {
+        auto decoded = bedrock::protocol::decode_<2225, bedrock::protocol::DisconnectPacket>(disconnectFrame->payload);
+        check(decoded.has_value(), "Disconnect decodes as protocol 2225");
+        if (decoded) {
+            auto const* messages = std::get_if<bedrock::protocol::DisconnectPacketMessages>(&decoded->messages);
+            check(messages && messages->message.find("Verweave") != std::string::npos, "Disconnect names Verweave");
+        }
+    }
+    check(!failing.takeInjectedIncoming(&broken, injected), "only one disconnect is queued");
+    std::string afterFailure = network::makePacketFrame(143, networkSettings2225() + '\0');
+    check(failing.processIncoming(&broken, afterFailure).kind == network::IncomingResult::Kind::Drop,
+          "packets after the failure are dropped");
+    check(failing.processOutgoing(&broken, loginFrame(2225)).kind == network::OutgoingResult::Kind::Drop,
+          "outgoing packets after the failure are dropped");
 }

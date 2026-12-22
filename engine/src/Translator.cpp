@@ -98,4 +98,16 @@ std::optional<std::string> packetName(int packetId) {
     return std::string(name);
 }
 
+std::optional<std::string> disconnectPayload(std::int32_t wireProtocol, std::string_view message) {
+    // The Disconnect layout (reason, then the message and its filtered copy) has not changed
+    // since protocol 712, and every protocol Endweave supports is newer.
+    if (wireProtocol < 712) return std::nullopt;
+    bp::DisconnectPacket packet;
+    packet.reason = bp::DisconnectFailReason::Unknown;
+    packet.messages = bp::DisconnectPacketMessages{.message = std::string(message), .filtered_message = std::string(message)};
+    auto encoded = bp::encode_<2259>(packet);
+    if (!encoded) return std::nullopt;
+    return std::move(*encoded);
+}
+
 } // namespace verweave::engine
