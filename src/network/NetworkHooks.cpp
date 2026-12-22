@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <span>
 
 namespace verweave::network {
@@ -77,9 +78,11 @@ LL_TYPE_INSTANCE_HOOK(
     std::array<void const*, maxPeerChain> peers{};
     std::size_t count = 0;
     try {
-        for (::NetworkPeer* peer = this->getPeerForUser(id); peer && count < peers.size();
-             peer = (*peer->mPeer).get()) {
+        ::NetworkPeer* peer = this->getPeerForUser(id);
+        while (peer && count < peers.size()) {
             peers[count++] = peer;
+            std::shared_ptr<::NetworkPeer> const& next = peer->mPeer;
+            peer = next.get();
         }
     } catch (...) {
         count = 0;
