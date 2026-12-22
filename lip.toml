@@ -1,9 +1,9 @@
 format = 4
-id = "github.com/amatouhake/Noboundaries"
+id = "github.com/amatouhake/Verweave"
 version = "0.1.0"
 
 [info]
-name = "Noboundaries"
+name = "Verweave"
 description = "Client-side protocol translation for joining selected newer Bedrock servers from LeviLamina Client. Not an official LeviMC product; not approved by or associated with LeviMC. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft."
 tags = ["platform:levilamina", "type:mod", "utility"]
 
@@ -16,8 +16,8 @@ platform = "win-x64"
 
 [variants."".assets]
 type = "zip"
-urls = ["https://{{id}}/releases/download/v{{version}}/Noboundaries-{{version}}-client-windows-x64.zip"]
-place = [{ src = "Noboundaries/", dest = "mods/Noboundaries/" }]
+urls = ["https://{{id}}/releases/download/v{{version}}/Verweave-{{version}}-client-windows-x64.zip"]
+place = [{ src = "Verweave/", dest = "mods/Verweave/" }]
 
 [[variants.client]]
 side = "client"
@@ -28,5 +28,5 @@ platform = "win-x64"
 
 [variants.client.assets]
 type = "zip"
-urls = ["https://{{id}}/releases/download/v{{version}}/Noboundaries-{{version}}-client-windows-x64.zip"]
-place = [{ src = "Noboundaries/", dest = "mods/Noboundaries/" }]
+urls = ["https://{{id}}/releases/download/v{{version}}/Verweave-{{version}}-client-windows-x64.zip"]
+place = [{ src = "Verweave/", dest = "mods/Verweave/" }]

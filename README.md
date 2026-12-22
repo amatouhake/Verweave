@@ -1,16 +1,16 @@
-# Noboundaries
+# Verweave
 
-Noboundaries is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
+Verweave (formerly Noboundaries) is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
 
-The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a 1.26.70 server (protocol 2259). The translation engine is Endweave's C++ engine, built without Endstone, together with the EndstoneMC bedrock-protocol codec library.
+The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a 1.26.70 server (protocol 2259). The translation engine is Endweave's C++ engine, built without Endstone, together with the EndstoneMC bedrock-protocol codec library. Verweave is not an EndstoneMC project and is not endorsed by EndstoneMC.
 
 > [!NOTE]
 > Not an official LeviMC product. Not approved by LeviMC and not associated
 > with LeviMC. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR
-> ASSOCIATED WITH MOJANG OR MICROSOFT. Noboundaries is an independent
+> ASSOCIATED WITH MOJANG OR MICROSOFT. Verweave is an independent
 > community project, published and maintained by amatouhake, who is
 > responsible for it. Contact:
-> [GitHub issues](https://github.com/amatouhake/Noboundaries/issues), or a
+> [GitHub issues](https://github.com/amatouhake/Verweave/issues), or a
 > private report from the repository's Security tab.
 
 ## Status
@@ -19,7 +19,7 @@ Experimental. A localhost smoke test on 2026-12-21 successfully joined a vanilla
 
 Known limits:
 
-- The server protocol is not auto-detected yet. Set it in `config.json` before connecting. While `enabled` is true, every remote connection is treated as that protocol, including servers still on the client's own version; turn it off for normal servers.
+- The server protocol is not auto-detected yet. Set `mode` to `"manual"` and the protocol in `config.json` before connecting. In manual mode every remote connection is treated as that protocol, including servers still on the client's own version; set `mode` back to `"off"` for normal servers.
 - Only servers added manually under "My Servers" are validated. Friends' worlds are refused by the client's own "game update required" check before any connection is attempted, and LAN-discovered entries fail during connection setup; both happen before the packet layer the mod translates. Realms and Featured Servers are unsupported.
 - Packets with no counterpart in the other version are dropped.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors.
@@ -27,25 +27,30 @@ Known limits:
 
 ## Scope and security boundary
 
-Noboundaries translates application protocol data inside the user's own client for interoperability. It does not attempt to bypass Microsoft/Xbox authentication, connection encryption, server bans, allow lists, permissions or anti-cheat enforcement, and it does not redistribute Minecraft executables, textures, sounds or asset files. It does alter the protocol version and packet representations needed for cross-version compatibility; that can still violate a server's rules or expectations. Use it only where the server owner allows modified clients and cross-version connections.
+Verweave translates application protocol data inside the user's own client for interoperability. It does not attempt to bypass Microsoft/Xbox authentication, connection encryption, server bans, allow lists, permissions or anti-cheat enforcement, and it does not redistribute Minecraft executables, textures, sounds or asset files. It does alter the protocol version and packet representations needed for cross-version compatibility; that can still violate a server's rules or expectations. Use it only where the server owner allows modified clients and cross-version connections.
 
 The protocol mapping tables contain identifiers, numeric ids, state names and values, block properties and fallback correspondences. They do not contain new-item textures, localized display names, sounds or behaviors, which is why unsupported new content appears as fallback content in the old client.
 
 ## Configuration
 
-After the first launch, edit `<instance>/mods/Noboundaries/config/config.json`:
+After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
 
 ```json
 {
-  "enabled": false,
+  "mode": "off",
   "target_protocol": 2259,
   "log_packets": false
 }
 ```
 
-- `target_protocol`: the exact protocol the server expects. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.
-- `enabled`: `false` makes every packet pass through unchanged. It defaults to `false` so ordinary same-version servers keep working; set it to `true` only before joining a server that uses `target_protocol`.
+- `mode`:
+  - `"off"` (default): every packet passes through unchanged, so ordinary same-version servers keep working.
+  - `"manual"`: every remote connection is translated to `target_protocol`, including servers still on the client's own version. Set it only before joining a server that uses `target_protocol`.
+  - `"auto"`: reserved for detecting the server's protocol before connecting. It is not implemented yet and currently behaves like `"off"` with a warning in the log.
+- `target_protocol`: the exact protocol the server expects in manual mode. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.
 - `log_packets`: logs the first translated or dropped packet of each packet type. Keep this off during normal play; movement packets are frequent.
+
+The prototype's `"enabled": true` / `false` is still read when `mode` is absent, as `"manual"` / `"off"`, with a warning. Replace it with `mode`.
 
 Restart the client after editing the file.
 
@@ -54,30 +59,36 @@ Restart the client after editing the file.
 Prerequisites: Windows x64, Visual Studio 2022 C++ tools, Python 3.12 or newer, xmake, and network access for xmake packages. Clone with submodules:
 
 ```powershell
-git clone --recurse-submodules https://github.com/amatouhake/Noboundaries.git
-cd Noboundaries
+git clone --recurse-submodules https://github.com/amatouhake/Verweave.git
+cd Verweave
 ```
 
 Build:
 
 ```powershell
 xmake f -a x64 -m release -p windows --target_type=client -y
-xmake build Noboundaries
-xmake build NoboundariesTests
-xmake run NoboundariesTests
+xmake build Verweave
+xmake build VerweaveTests
+xmake run VerweaveTests
 ```
 
-The DLL, PDB and manifest are written to `bin/Noboundaries/`.
+The DLL, PDB and manifest are written to `bin/Verweave/`.
+
+GitHub Actions runs the same build and the tests on every push to `main` and on pull requests (`.github/workflows/build.yml`), and keeps the built `bin/Verweave/` as an artifact.
 
 ## Deployment
 
-Copy these files into `<LeviLauncher instance>/mods/Noboundaries/`:
+Copy these files into `<LeviLauncher instance>/mods/Verweave/`:
 
-- `bin/Noboundaries/Noboundaries.dll`
-- `bin/Noboundaries/Noboundaries.pdb`
-- `bin/Noboundaries/manifest.json`
+- `bin/Verweave/Verweave.dll`
+- `bin/Verweave/Verweave.pdb`
+- `bin/Verweave/manifest.json`
 
-The log is `<instance>/mods/Noboundaries/logs/noboundaries.log`.
+The log is `<instance>/mods/Verweave/logs/verweave.log`.
+
+### Moving from Noboundaries
+
+Delete the old `mods/Noboundaries/` folder. Copy `config/config.json` into `mods/Verweave/config/` first if you changed it. While `mods/Noboundaries/Noboundaries.dll` exists, Verweave logs an error and stays off, because both mods would hook the same functions.
 
 ## Third-party components
 
@@ -92,6 +103,6 @@ See `THIRD_PARTY_NOTICES.md` and the licenses directory.
 
 Copyright (C) 2026 amatouhake.
 
-Noboundaries is licensed under the GNU Lesser General Public License, version 3 only
+Verweave is licensed under the GNU Lesser General Public License, version 3 only
 (`LGPL-3.0-only`); see [COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING).
 Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

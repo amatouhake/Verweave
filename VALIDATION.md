@@ -1,5 +1,7 @@
 # Validation
 
+The mod was called Noboundaries until 2026-12-22. Records from before that keep the old names (`Noboundaries.dll`, `mods/Noboundaries/`, `noboundaries.log`, `"enabled"`); they are left as they were written. `"enabled": true` there corresponds to `"mode": "manual"` now.
+
 ## 2026-12-21: protocol 2225 client on a protocol 2259 server
 
 Result: **passed for a local vanilla server smoke test**.

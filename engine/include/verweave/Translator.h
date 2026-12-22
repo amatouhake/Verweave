@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace noboundaries::engine {
+namespace verweave::engine {
 
 enum class Action {
     Passthrough,
@@ -52,4 +52,4 @@ std::optional<std::int32_t> routeProtocolVersion(std::int32_t protocol);
 std::vector<std::int32_t> supportedProtocolVersions();
 std::optional<std::string> packetName(int packetId);
 
-} // namespace noboundaries::engine
+} // namespace verweave::engine

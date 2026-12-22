@@ -1,7 +1,7 @@
 #include "network/VersionBridge.h"
 
 #include "network/PacketFrame.h"
-#include "noboundaries/Translator.h"
+#include "verweave/Translator.h"
 
 #include <atomic>
 #include <deque>
@@ -12,7 +12,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace noboundaries::network {
+namespace verweave::network {
 namespace {
 
 constexpr int requestNetworkSettingsPacket = 193;
@@ -90,17 +90,17 @@ void logPacketOnce(Session& session, int packetId, bool incoming, char const* ou
 }
 
 std::shared_ptr<Session> createSession(std::int32_t announcedClientProtocol) {
-    if (!activeConfig.enabled) return nullptr;
+    if (!app::bridgesToTarget(activeConfig)) return nullptr;
     if (announcedClientProtocol == activeConfig.targetProtocol) return nullptr;
 
     auto const clientWire = engine::routeProtocolVersion(announcedClientProtocol);
     auto const targetWire = engine::routeProtocolVersion(activeConfig.targetProtocol);
     if (!clientWire) {
-        logWarn("Noboundaries does not recognize client protocol " + std::to_string(announcedClientProtocol));
+        logWarn("Verweave does not recognize client protocol " + std::to_string(announcedClientProtocol));
         return nullptr;
     }
     if (!targetWire) {
-        logWarn("Noboundaries does not recognize target protocol " + std::to_string(activeConfig.targetProtocol));
+        logWarn("Verweave does not recognize target protocol " + std::to_string(activeConfig.targetProtocol));
         return nullptr;
     }
 
@@ -156,7 +156,7 @@ void enqueueScheduledPacketsLocked(Session& session) {
 
 OutgoingResult processOutgoingUnsafe(void const* peer, std::string_view data) {
     OutgoingResult result;
-    if (!running.load() || !activeConfig.enabled) return result;
+    if (!running.load() || !app::bridgesToTarget(activeConfig)) return result;
     auto const frame = parsePacketFrame(data);
     if (!frame) return result;
 
@@ -223,7 +223,7 @@ OutgoingResult processOutgoingUnsafe(void const* peer, std::string_view data) {
 
 IncomingResult processIncomingUnsafe(void const* peer, std::string& data) {
     IncomingResult result;
-    if (!running.load() || !activeConfig.enabled) return result;
+    if (!running.load() || !app::bridgesToTarget(activeConfig)) return result;
     auto session = findSession(peer);
     if (!session || !session->clientbound) return result;
     auto const frame = parsePacketFrame(data);
@@ -271,8 +271,8 @@ IncomingResult processIncomingUnsafe(void const* peer, std::string& data) {
 void start(app::Config const& config, LogSink log) {
     activeConfig = config;
     activeLog = std::move(log);
-    running.store(activeConfig.enabled);
-    if (!activeConfig.enabled) return;
+    running.store(app::bridgesToTarget(activeConfig));
+    if (!app::bridgesToTarget(activeConfig)) return;
     auto const targetWire = engine::routeProtocolVersion(activeConfig.targetProtocol);
     if (!targetWire) {
         logWarn(
@@ -299,7 +299,7 @@ OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept
     try {
         return processOutgoingUnsafe(peer, data);
     } catch (...) {
-        logErrorBounded("Noboundaries outgoing packet processing failed; the packet passed through");
+        logErrorBounded("Verweave outgoing packet processing failed; the packet passed through");
         return {};
     }
 }
@@ -308,7 +308,7 @@ IncomingResult processIncoming(void const* peer, std::string& data) noexcept {
     try {
         return processIncomingUnsafe(peer, data);
     } catch (...) {
-        logErrorBounded("Noboundaries incoming packet processing failed; the packet passed through");
+        logErrorBounded("Verweave incoming packet processing failed; the packet passed through");
         return {};
     }
 }
@@ -327,4 +327,4 @@ bool takeInjectedIncoming(void const* peer, std::string& out) noexcept {
     }
 }
 
-} // namespace noboundaries::network
+} // namespace verweave::network

@@ -6,7 +6,7 @@
 #include "mc/network/BatchedNetworkPeer.h"
 #include "mc/network/NetworkSystem.h"
 
-namespace noboundaries::network {
+namespace verweave::network {
 namespace {
 
 bool sendInstalled = false;
@@ -121,4 +121,4 @@ bool uninstallNetworkHooks() noexcept {
     return ok;
 }
 
-} // namespace noboundaries::network
+} // namespace verweave::network

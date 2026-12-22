@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace noboundaries::network {
+namespace verweave::network {
 
 struct LogSink {
     std::function<void(std::string const&)> info;
@@ -43,4 +43,4 @@ OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept
 IncomingResult processIncoming(void const* peer, std::string& data) noexcept;
 bool takeInjectedIncoming(void const* peer, std::string& out) noexcept;
 
-} // namespace noboundaries::network
+} // namespace verweave::network

@@ -2,7 +2,7 @@
 
 #include "network/NetworkHooks.h"
 #include "network/VersionBridge.h"
-#include "noboundaries/Translator.h"
+#include "verweave/Translator.h"
 
 #include "ll/api/io/FileSink.h"
 #include "ll/api/io/PatternFormatter.h"
@@ -13,7 +13,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace noboundaries::app {
+namespace verweave::app {
 
 namespace {
 
@@ -25,14 +25,14 @@ void configureFileLog(ll::mod::NativeMod& mod) {
         rotation.totalSizeCap = 16 * 1024 * 1024;
         rotation.compress = false;
         auto sink = std::make_shared<ll::io::FileSink>(
-            mod.getModDir() / "logs" / "noboundaries.log",
+            mod.getModDir() / "logs" / "verweave.log",
             ll::makePolymorphic<ll::io::PatternFormatter>("[{3:.3%F %T.} {2}][{1}] {0}", false),
             rotation
         );
         sink->setFlushLevel(ll::io::LogLevel::Info);
-        mod.getLogger().setSink("noboundaries_file", std::move(sink));
+        mod.getLogger().setSink("verweave_file", std::move(sink));
     } catch (std::exception const& error) {
-        mod.getLogger().warn("Could not create the Noboundaries log file: {}", error.what());
+        mod.getLogger().warn("Could not create the Verweave log file: {}", error.what());
     }
 }
 
@@ -76,15 +76,37 @@ bool Runtime::enable() {
     log.info = [this](std::string const& message) { mod.getLogger().info(message); };
     log.warn = [this](std::string const& message) { mod.getLogger().warn(message); };
     log.error = [this](std::string const& message) { mod.getLogger().error(message); };
+    // The prototype was installed as mods/Noboundaries. Running both would hook the same functions twice.
+    auto const oldMod = mod.getModDir().parent_path() / "Noboundaries" / "Noboundaries.dll";
+    std::error_code existsError;
+    if (std::filesystem::exists(oldMod, existsError)) {
+        mod.getLogger().error(
+            "The old Noboundaries mod is still installed at {}. Delete the mods/Noboundaries folder "
+            "(copy config/config.json first if you changed it) and start the game again. "
+            "Verweave stays off until then.",
+            oldMod.string()
+        );
+        return false;
+    }
+
     network::start(activeConfig, std::move(log));
-    if (!activeConfig.enabled) {
-        mod.getLogger().info("Noboundaries is disabled in config.json");
+    switch (activeConfig.mode) {
+    case Mode::Off:
+        mod.getLogger().info("Verweave is off (\"mode\": \"off\" in config.json)");
         return true;
+    case Mode::Auto:
+        mod.getLogger().warn(
+            "\"mode\": \"auto\" is not available yet, so Verweave is off. "
+            "Use \"manual\" to bridge every server to target_protocol."
+        );
+        return true;
+    case Mode::Manual:
+        break;
     }
 
     std::string error;
     if (!network::installNetworkHooks(error)) {
-        mod.getLogger().error("Noboundaries could not install its network hooks: {}", error);
+        mod.getLogger().error("Verweave could not install its network hooks: {}", error);
         network::stop();
         return false;
     }
@@ -97,7 +119,7 @@ bool Runtime::enable() {
         versions += std::to_string(version);
     }
     mod.getLogger().info(
-        "Noboundaries enabled: target protocol {}, engine protocols {}",
+        "Verweave is on in manual mode: target protocol {}, engine protocols {}",
         activeConfig.targetProtocol,
         versions
     );
@@ -109,10 +131,10 @@ bool Runtime::disable() {
     if (!hooksInstalled) return true;
     bool const removed = network::uninstallNetworkHooks();
     if (removed) hooksInstalled = false;
-    else mod.getLogger().error("Noboundaries could not remove one or more network hooks");
+    else mod.getLogger().error("Verweave could not remove one or more network hooks");
     return removed;
 }
 
-} // namespace noboundaries::app
+} // namespace verweave::app
 
-LL_REGISTER_MOD(noboundaries::app::Runtime, noboundaries::app::Runtime::instance());
+LL_REGISTER_MOD(verweave::app::Runtime, verweave::app::Runtime::instance());

@@ -1,8 +1,8 @@
 # Third-party notices
 
-## Noboundaries source
+## Verweave source
 
-Noboundaries' source is at <https://github.com/amatouhake/Noboundaries>. A release is
+Verweave's source is at <https://github.com/amatouhake/Verweave>. A release is
 built from the tag `v<version>` matching the version in `manifest.json`; the
 build steps are in the README's Build section, and `xmake-requires.lock` at
 that tag pins the dependency versions listed below.
@@ -17,12 +17,12 @@ source archives do not include submodule contents.
 - Repository: <https://github.com/EndstoneMC/endweave>
 - Version: v0.7.0, pinned as a git submodule
 - License: Apache License 2.0
-- Use: protocol translation engine, protocol mappings and fallback tables, linked as part of `NoboundariesEngine`. Endweave's Python/Endstone plugin layer and nanobind binding are not used.
+- Use: protocol translation engine, protocol mappings and fallback tables, linked as part of `VerweaveEngine`. Endweave's Python/Endstone plugin layer and nanobind binding are not used.
 
 Endweave's generated mapping data used here consists of protocol numbers,
 numeric ids, block/item/biome/entity identifiers, block state names and values,
 block properties and fallback correspondences needed for wire interoperability.
-Noboundaries does not redistribute Minecraft executables, textures, sounds or
+Verweave does not redistribute Minecraft executables, textures, sounds or
 other game assets.
 
 A copy of the license is in [licenses/endweave-APACHE-2.0.txt](licenses/endweave-APACHE-2.0.txt).
@@ -32,7 +32,7 @@ A copy of the license is in [licenses/endweave-APACHE-2.0.txt](licenses/endweave
 - Repository: <https://github.com/EndstoneMC/bedrock-protocol>
 - Version: commit `aaaa1b6d86ed2c7e20cc5fe4abff04903f927516`, pinned as a git submodule
 - License: MIT License
-- Use: typed Minecraft Bedrock packet codec runtime. The C++ codecs are generated from the schema at configure time and linked as part of `NoboundariesEngine`.
+- Use: typed Minecraft Bedrock packet codec runtime. The C++ codecs are generated from the schema at configure time and linked as part of `VerweaveEngine`.
 
 A copy of the license is in [licenses/bedrock-protocol-MIT.txt](licenses/bedrock-protocol-MIT.txt).
 
@@ -46,11 +46,11 @@ v3.12.0, MIT, copyright 2013-2025 Niels Lohmann. Its license is included in
 
 [LeviLamina](https://github.com/LiteLDev/LeviLamina) 26.60.4 is a separately installed
 runtime and SDK licensed under LGPL-3.0. Its license remains applicable to that
-dependency. Noboundaries does not bundle Minecraft or the LeviLamina runtime.
+dependency. Verweave does not bundle Minecraft or the LeviLamina runtime.
 The SDK's [GPL text](licenses/LeviLamina-GPL-3.0.txt) and
 [LGPL supplement](licenses/LeviLamina-LGPL-3.0.txt) are included together.
-Noboundaries uses the separately replaceable runtime through its SDK; these notices
-do not change the LGPL-3.0-only license of Noboundaries' original code.
+Verweave uses the separately replaceable runtime through its SDK; these notices
+do not change the LGPL-3.0-only license of Verweave's original code.
 
 ## SDK dependencies
 
@@ -80,7 +80,7 @@ are retained verbatim from the indicated version's upstream source.
 | SymbolProvider | v1.3.0 | [LiteLDev/SymbolProvider](https://github.com/LiteLDev/SymbolProvider/tree/6c93ec45c8455992ee726d92df60316c8e731c44) | [Source-file notice](licenses/symbolprovider.txt) |
 
 Snappy test data and RapidJSON's jsonchecker executable are not shipped with
-Noboundaries. Their mentions above are preserved as part of the upstream notice files.
+Verweave. Their mentions above are preserved as part of the upstream notice files.
 SymbolProvider has a public-domain notice in its source file rather than a root
 LICENSE file. The referenced [MinGW disclaimer](licenses/mingw-w64-DISCLAIMER.PD.txt)
 is retained from [mingw-w64 at commit 57b5950](https://github.com/mingw-w64/mingw-w64/blob/57b595039040eaa15bece85b7cc71d952281b269/DISCLAIMER.PD).
@@ -92,7 +92,7 @@ Two import libraries are generated during the build and are not shipped separate
 `bedrock_runtime_api.lib`, made by LiteLDev's prelink tool from
 [bedrock-runtime-data](https://github.com/LiteLDev/bedrock-runtime-data)
 v26.60.5-client.11 (MIT) for the delay-loaded `bedrock_runtime.dll`. Only import records reach
-`Noboundaries.dll`. A copy of the bedrock-runtime-data license is in
+`Verweave.dll`. A copy of the bedrock-runtime-data license is in
 [licenses/bedrock-runtime-data-MIT.txt](licenses/bedrock-runtime-data-MIT.txt).
 
 CMake, Ninja, prelink and LeviBuildScript are used only as build tools or xmake

@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace noboundaries::network {
+namespace verweave::network {
 
 struct PacketFrame {
     std::uint32_t header = 0;
@@ -91,4 +91,4 @@ inline void writeBigEndianInt32(std::string& data, std::size_t offset, std::int3
     data[offset + 3] = static_cast<char>(bits & 0xffu);
 }
 
-} // namespace noboundaries::network
+} // namespace verweave::network
