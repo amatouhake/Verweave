@@ -33,9 +33,10 @@ public:
     unsigned begin();
     // Records the answer of probe `probe`; ignored when a newer probe has started.
     void finish(unsigned probe, std::optional<std::int32_t> protocol);
-    // The protocol of the latest probe, waiting up to `wait` for it to finish. Empty when no probe
-    // started in the last `maxAge`, it failed, or it did not finish in time.
-    std::optional<std::int32_t> take(std::chrono::milliseconds wait, std::chrono::seconds maxAge = std::chrono::seconds(60));
+    // The protocol of the latest probe, waiting up to `wait` for it to finish. Each probe is taken
+    // once, by the first connection after it, even when it gives nothing. Empty when no probe is
+    // waiting, it started more than `maxAge` ago, it failed, or it did not finish in time.
+    std::optional<std::int32_t> take(std::chrono::milliseconds wait, std::chrono::seconds maxAge = std::chrono::seconds(10));
 
 private:
     std::mutex mutex;

@@ -69,11 +69,13 @@ void ServerProtocolSlot::finish(unsigned probe, std::optional<std::int32_t> resu
 
 std::optional<std::int32_t> ServerProtocolSlot::take(std::chrono::milliseconds wait, std::chrono::seconds maxAge) {
     std::unique_lock lock(mutex);
-    if (!running || Clock::now() - startedAt > maxAge) return std::nullopt;
+    if (!running) return std::nullopt;
+    // A probe serves the first connection after it, answered or not. An answer that comes late,
+    // or a probe whose join was cancelled long ago, must not decide a later connection.
+    running = false;
+    if (Clock::now() - startedAt > maxAge) return std::nullopt;
     changed.wait_for(lock, wait, [this] { return finished; });
     if (!finished) return std::nullopt;
-    // One probe answers one connection.
-    running = false;
     return protocol;
 }
 

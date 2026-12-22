@@ -79,6 +79,13 @@ HttpProbeResult httpGet(
             result.error = lastError("WinHttpOpenRequest");
             return finish();
         }
+        // Ask only the server the player chose. Following a redirect would let a server send this
+        // request to any host the player's computer can reach, including the local network.
+        DWORD disabled = WINHTTP_DISABLE_REDIRECTS;
+        if (!WinHttpSetOption(request.value, WINHTTP_OPTION_DISABLE_FEATURE, &disabled, sizeof(disabled))) {
+            result.error = lastError("WinHttpSetOption");
+            return finish();
+        }
         if (!WinHttpSendRequest(request.value, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)) {
             result.error = lastError("WinHttpSendRequest");
             return finish();

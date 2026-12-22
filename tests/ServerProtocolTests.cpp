@@ -39,11 +39,13 @@ void testServerProtocol() {
     auto const latest = slot.begin();
     slot.finish(old, 2225);
     check(!slot.take(0ms), "an older probe's answer is ignored");
-    std::thread([&slot, latest] {
-        std::this_thread::sleep_for(20ms);
-        slot.finish(latest, 2259);
-    }).join();
+
+    auto const older = slot.begin();
+    auto const newest = slot.begin();
+    slot.finish(older, 2225);
+    slot.finish(newest, 2259);
     check(slot.take(0ms) == std::optional<std::int32_t>{2259}, "the latest probe's answer is used");
+    (void)latest;
 
     auto const slow = slot.begin();
     std::thread late([&slot, slow] {
@@ -53,6 +55,13 @@ void testServerProtocol() {
     check(slot.take(500ms) == std::optional<std::int32_t>{2259}, "take waits for a running probe");
     late.join();
 
-    slot.begin();
+    auto const timedOut = slot.begin();
     check(!slot.take(10ms), "a probe that does not finish in time gives nothing");
+    slot.finish(timedOut, 2259);
+    check(!slot.take(0ms), "a late answer does not reach the next connection");
+
+    auto const stale = slot.begin();
+    slot.finish(stale, 2259);
+    check(!slot.take(0ms, 0s), "a probe older than maxAge gives nothing");
+    check(!slot.take(0ms), "a stale probe is used up too");
 }
