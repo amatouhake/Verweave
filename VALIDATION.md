@@ -74,10 +74,10 @@ Interpretation:
 - `online-mode=true` works through the bridge: the server validated the Xbox Live login chain and accepted the session with the protocol field rewritten. The authentication chain is not invalidated by the handshake rewrite.
 - The three join paths have three different gates. A manually added server entry goes straight to the NetherNet signaling and packet flow, where the bridge works. A friend's world is refused by the client's own version comparison before any connection is attempted, so packet translation never gets a chance to run; supporting that path would require neutralizing that client-side gate, which is separate work from packet translation. The LAN-discovered entry does attempt a connection but fails during NetherNet/WebRTC session establishment, also before the first packet.
 - Neither alternate-path failure is a translation failure. The hooks never engage because no connection is established, so Endweave-style packet translation can neither cause nor fix them. Direct connections to the same server prove that the NetherNet transport itself is cross-version compatible here.
-- Open question: whether a vanilla same-version client can join this server through LAN discovery. If it can, LAN session negotiation itself is version-incompatible below the packet layer. If it cannot either, the LAN path is broken for reasons unrelated to the mod or the version gap (environment or services).
+- Control experiment result: vanilla unmodded 26.71 and 26.70 clients both joined this same server through LAN discovery without problems. The LAN failure is therefore specific to the older client generation rather than the environment or the mere presence of a version gap: LAN-initiated NetherNet session negotiation is version-incompatible below the packet layer in the old-client-to-new-server direction. Notably even a newer-than-server client (26.71) joins fine, so the incompatibility is in what the 26.60 client speaks or expects during LAN session initiation, not in the version difference itself.
 - Workaround: add the server under "My Servers" and connect directly. That path is validated working.
 
 Not covered by this test:
 
 - Remote Internet servers (this was still loopback), Realms, and Featured Servers.
-- Whether LAN discovery joining works for unmodified matching-version clients (control test not yet run).
+- What exactly differs in the LAN session negotiation (the discovery response or signaling exchange has not been captured or analyzed), and whether it could be bridged at all.
