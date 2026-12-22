@@ -20,7 +20,7 @@ Experimental. A localhost smoke test on 2026-12-21 successfully joined a vanilla
 Known limits:
 
 - The server protocol is not auto-detected yet. Set it in `config.json` before connecting. While `enabled` is true, every remote connection is treated as that protocol, including servers still on the client's own version; turn it off for normal servers.
-- Realms and Featured Servers are unsupported.
+- Only servers added manually under "My Servers" are validated. Friends' worlds are refused by the client's own "game update required" check before any connection is attempted, and LAN-discovered entries fail during connection setup; both happen before the packet layer the mod translates. Realms and Featured Servers are unsupported.
 - Packets with no counterpart in the other version are dropped.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors.
 - Android, consoles and server-side use are unsupported.

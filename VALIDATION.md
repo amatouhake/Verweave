@@ -43,3 +43,41 @@ Not covered by this smoke test:
 - Long-session stability.
 - Correct visual representation of blocks, items, entities, sounds, or effects introduced after 26.60; those remain limited to Endweave's fallbacks.
 - Behavior when the configured target protocol does not match the server.
+
+## 2026-12-22: online-mode=true server, direct connect versus LAN discovery
+
+Result: **passed for a direct server entry against an authentication-required server; the LAN-discovered join fails before the protocol layer, outside what the mod translates**.
+
+Build under test:
+
+- Same deployed `Noboundaries.dll` as the first test, SHA-256 `2D2491ABCFC88D1BE80E3CEB21269E9127604435FDD8D5BFCB14B589864F951E` (verified unchanged)
+
+Environment:
+
+- Same client and server as above; server restarted with `online-mode=true` (`allow-list` still false), port `19170`, NetherNet transport with `server-udp-ports=19170`
+- Client signed in to Xbox Live; mod configuration `enabled: true`, `target_protocol: 2259`, `log_packets: true`
+- Three join paths compared: the "My Servers" direct entry and the LAN-discovered world entry in the Worlds tab (each tried twice with identical results), plus a friend's world hosted on a newer client version
+
+Observed in game:
+
+- Direct entry: both joins succeeded. Chat sending, block breaking and placing, and chunk loading while moving all worked.
+- LAN-discovered entry: both attempts failed before joining with "Your client is having trouble establishing a connection to multiplayer services" (the NetherNet-named connection error).
+- Friend's world entry (a world hosted on a newer client version): joining was refused instantly, with no connection attempt or wait, showing "Game update required: You will need to update your game to the latest version to access this world."
+
+Log evidence:
+
+- The two direct joins (15:32:05 and 15:33:57) each logged `Bridging protocol 2225 to 2259` followed by clean two-way translation including `startgame`, `itemregistrypacket`, `fullchunkdata`, `subchunkpacket`, `playerauthinputpacket`, `inventorytransaction` and both directions of `text`. No warning, error, translation failure or dropped packet appears in either session.
+- The LAN attempts produced no Noboundaries log activity at all: no bridging message and no packets. The connection never reached the first Bedrock packet, so the failure is in NetherNet/WebRTC session establishment, below the packet protocol the mod rewrites and translates.
+
+Interpretation:
+
+- `online-mode=true` works through the bridge: the server validated the Xbox Live login chain and accepted the session with the protocol field rewritten. The authentication chain is not invalidated by the handshake rewrite.
+- The three join paths have three different gates. A manually added server entry goes straight to the NetherNet signaling and packet flow, where the bridge works. A friend's world is refused by the client's own version comparison before any connection is attempted, so packet translation never gets a chance to run; supporting that path would require neutralizing that client-side gate, which is separate work from packet translation. The LAN-discovered entry does attempt a connection but fails during NetherNet/WebRTC session establishment, also before the first packet.
+- Neither alternate-path failure is a translation failure. The hooks never engage because no connection is established, so Endweave-style packet translation can neither cause nor fix them. Direct connections to the same server prove that the NetherNet transport itself is cross-version compatible here.
+- Open question: whether a vanilla same-version client can join this server through LAN discovery. If it can, LAN session negotiation itself is version-incompatible below the packet layer. If it cannot either, the LAN path is broken for reasons unrelated to the mod or the version gap (environment or services).
+- Workaround: add the server under "My Servers" and connect directly. That path is validated working.
+
+Not covered by this test:
+
+- Remote Internet servers (this was still loopback), Realms, and Featured Servers.
+- Whether LAN discovery joining works for unmodified matching-version clients (control test not yet run).
