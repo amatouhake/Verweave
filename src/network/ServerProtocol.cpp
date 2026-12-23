@@ -49,10 +49,24 @@ std::optional<std::int32_t> parseJoinStatusProtocol(std::string_view body) {
 
 unsigned ServerProtocolSlot::begin() {
     std::lock_guard lock(mutex);
+    return beginLocked();
+}
+
+std::optional<unsigned> ServerProtocolSlot::beginFor(JoinTarget const& target, std::chrono::milliseconds reuse) {
+    std::lock_guard lock(mutex);
+    bool const failed = finished && !protocol;
+    if (running && !failed && latestTarget == target && Clock::now() - startedAt < reuse) return std::nullopt;
+    auto const number = beginLocked();
+    latestTarget = target;
+    return number;
+}
+
+unsigned ServerProtocolSlot::beginLocked() {
     ++latest;
     running = true;
     finished = false;
     protocol.reset();
+    latestTarget.reset();
     startedAt = Clock::now();
     return latest;
 }

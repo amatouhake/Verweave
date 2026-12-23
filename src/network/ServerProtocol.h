@@ -15,6 +15,8 @@ struct JoinTarget {
     std::string host;
     int port = 0;
     bool https = false;
+
+    bool operator==(JoinTarget const&) const = default;
 };
 
 // Prefers an explicit URL (http[s]://host[:port]) when the entry has one, otherwise ip and port.
@@ -31,6 +33,11 @@ public:
 
     // Starts a probe and returns its number, to hand to finish().
     unsigned begin();
+    // Starts a probe of `target`, unless the latest one asks the same server, started within
+    // `reuse` and still waits for its connection: one join passes through more than one of the
+    // game's join functions. Empty when that probe serves this join too. One that already failed
+    // does not.
+    std::optional<unsigned> beginFor(JoinTarget const& target, std::chrono::milliseconds reuse = std::chrono::seconds(1));
     // Records the answer of probe `probe`; ignored when a newer probe has started.
     void finish(unsigned probe, std::optional<std::int32_t> protocol);
     // The protocol of the latest probe, waiting up to `wait` for it to finish. Each probe is taken
@@ -39,12 +46,15 @@ public:
     std::optional<std::int32_t> take(std::chrono::milliseconds wait, std::chrono::seconds maxAge = std::chrono::seconds(10));
 
 private:
+    unsigned beginLocked();
+
     std::mutex mutex;
     std::condition_variable changed;
     unsigned latest = 0;
     bool running = false;
     bool finished = false;
     std::optional<std::int32_t> protocol;
+    std::optional<JoinTarget> latestTarget;
     Clock::time_point startedAt{};
 };
 
