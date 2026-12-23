@@ -139,7 +139,15 @@ std::shared_ptr<Session> Bridge::createSession(std::int32_t announcedClientProto
     }
 
     auto const decision = decideBridge(announcedClientProtocol, serverProtocol);
-    if (decision.kind == BridgeDecision::Kind::Pass) return nullptr;
+    if (decision.kind == BridgeDecision::Kind::Pass) {
+        auto const protocol = std::to_string(decision.serverProtocol);
+        logInfo(
+            (activeConfig.mode == app::Mode::Auto ? "The client and the server both use protocol " + protocol
+                                                  : "The client already uses target_protocol " + protocol)
+            + ", so the connection passes through unchanged"
+        );
+        return nullptr;
+    }
     if (decision.kind == BridgeDecision::Kind::Unsupported) {
         logWarn("Verweave passes this connection through unchanged: " + decision.reason);
         return nullptr;

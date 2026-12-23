@@ -66,4 +66,29 @@ void testServerProtocol() {
     std::this_thread::sleep_for(1ms);
     check(!slot.take(0ms, 0s), "a probe older than maxAge gives nothing");
     check(!slot.take(0ms), "a stale probe is used up too");
+
+    // One join passes through two of the game's functions, and both ask for a probe.
+    JoinTarget const lab{"127.0.0.1", 19170, false};
+    JoinTarget const other{"127.0.0.1", 19132, false};
+    auto const joined = slot.beginFor(lab, 10s);
+    check(joined.has_value(), "a join starts a probe");
+    check(!slot.beginFor(lab, 10s), "the same join does not start a second one");
+    slot.finish(*joined, 2259);
+    check(!slot.beginFor(lab, 10s), "nor once the first has answered");
+    check(slot.take(0ms) == std::optional<std::int32_t>{2259}, "the one probe serves the connection");
+
+    auto const again = slot.beginFor(lab, 10s);
+    check(again.has_value(), "the next join of the same server asks again");
+    auto const elsewhere = slot.beginFor(other, 10s);
+    check(elsewhere.has_value(), "a join of another server starts its own probe");
+    slot.finish(*again, 2259);
+    slot.finish(*elsewhere, 2225);
+    check(slot.take(0ms) == std::optional<std::int32_t>{2225}, "the other server's answer is used");
+
+    auto const failed = slot.beginFor(lab, 10s);
+    slot.finish(*failed, std::nullopt);
+    check(slot.beginFor(lab, 10s).has_value(), "a failed probe is not reused");
+    check(slot.beginFor(lab, 0ms).has_value(), "a probe older than the reuse window is not reused");
+    slot.begin();
+    check(slot.beginFor(lab, 10s).has_value(), "a join without an address is not taken for this server");
 }

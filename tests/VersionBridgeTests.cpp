@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 void check(bool condition, std::string_view what);
 
@@ -192,4 +193,24 @@ void testVersionBridge() {
     network::Bridge noSource(automatic, {});
     check(noSource.processOutgoing(&autoPeer, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
           "auto mode without a protocol source passes through");
+
+    // A connection that needs no bridge says why in the log, once.
+    std::vector<std::string> lines;
+    network::LogSink sink;
+    sink.info = [&lines](std::string const& line) { lines.push_back(line); };
+    app::Config logged;
+    logged.mode = app::Mode::Auto;
+    network::Bridge sameAuto(logged, sink, [] { return std::optional<std::int32_t>{2225}; });
+    int samePeer = 0;
+    sameAuto.processOutgoing(&samePeer, handshakeFrame(2225));
+    sameAuto.processOutgoing(&samePeer, loginFrame(2225));
+    check(lines.size() == 1 && lines[0].find("both use protocol 2225") != std::string::npos,
+          "auto mode logs that both sides use one protocol");
+    lines.clear();
+    logged.mode = app::Mode::Manual;
+    logged.targetProtocol = 2225;
+    network::Bridge sameManual(logged, sink);
+    sameManual.processOutgoing(&samePeer, handshakeFrame(2225));
+    check(lines.size() == 1 && lines[0].find("target_protocol 2225") != std::string::npos,
+          "manual mode logs that the client already uses the target");
 }

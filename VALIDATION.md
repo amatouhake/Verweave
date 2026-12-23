@@ -208,3 +208,22 @@ Not covered by this test:
 - 26.40 to 26.52 clients.
 
 The change was proposed upstream in [EndstoneMC/endweave#92](https://github.com/EndstoneMC/endweave/pull/92).
+
+## 2026-12-24: one probe per join, and a log line for connections left alone
+
+Result: **passed on localhost**.
+
+Build under test:
+
+- Verweave from `main` at `eb929ce` with the change that adds this entry
+- `Verweave.dll` SHA-256: `27F0CAF580C03DD7755B0C802518C876487A3DC6204004EFC220EDDF63EE8FB0`
+
+Same client and servers as in the three-server test above. Joined in the order A, B, A, B, B, C in one client session; the second B was cancelled and joined again.
+
+- `verweave.log` has one `/v1/join` answer for each of the six joins. Before this change each join had two.
+- Both joins of A logged that the client and the server use the same protocol, so the connection passes through unchanged. The joins of B and C were bridged.
+- No warning or error was logged.
+
+Not covered by this test:
+
+- Joining the same server again within one second, when the earlier probe may be reused. The two joins of B were about six seconds apart.

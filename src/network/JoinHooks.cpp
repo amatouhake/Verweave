@@ -33,13 +33,14 @@ void probe(::Social::GameConnectionInfo const& connection) noexcept {
         std::string const ip = connection.mHostIpAddress;
         std::string const url = connection.mUnresolvedUrl;
         auto const target = resolveJoinTarget(ip, url, connection.mPort);
-        auto const number = slot.begin();
         if (!target) {
-            slot.finish(number, std::nullopt);
+            slot.finish(slot.begin(), std::nullopt);
             logInfo("Auto mode: this server has no address to ask for its protocol");
             return;
         }
-        std::thread([target = *target, number] {
+        auto const started = slot.beginFor(*target);
+        if (!started) return;
+        std::thread([target = *target, number = *started] {
             auto const answer = httpGet(target.host, target.port, target.https, "/v1/join", probeTimeoutMs);
             std::optional<std::int32_t> protocol;
             if (answer.ok && answer.status >= 200 && answer.status < 300) protocol = parseJoinStatusProtocol(answer.body);
