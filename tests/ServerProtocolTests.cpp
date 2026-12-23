@@ -62,6 +62,8 @@ void testServerProtocol() {
 
     auto const stale = slot.begin();
     slot.finish(stale, 2259);
+    // The clock can read the same value twice in a row, which would make the probe exactly 0 old.
+    std::this_thread::sleep_for(1ms);
     check(!slot.take(0ms, 0s), "a probe older than maxAge gives nothing");
     check(!slot.take(0ms), "a stale probe is used up too");
 }
