@@ -22,7 +22,7 @@ Known limits:
 - Auto mode only finds the protocol of servers joined by address that answer `GET /v1/join` (NetherNet servers, such as BDS 26.50 and newer). For other servers, set `mode` to `"manual"` and the protocol before connecting, and set it back afterwards: in manual mode every remote connection is treated as that protocol.
 - Only servers added manually under "My Servers" are validated. Friends' worlds are refused by the client's own "game update required" check before any connection is attempted, and LAN-discovered entries fail during connection setup; both happen before the packet layer the mod translates. Realms and Featured Servers are unsupported.
 - Packets with no counterpart in the other version are dropped, as Endweave does. A packet that fails to translate closes the connection, with a message on the disconnect screen that points to `verweave.log`; continuing would leave the client and the server out of step.
-- New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors.
+- New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors. The exception is content the old client already ships behind an experiment: a 26.60 client on a 26.70 server is told to turn on "Drop 4 of 2026", so ice balls, icicles and ice crystals show as themselves.
 - Android, consoles and server-side use are unsupported.
 
 ## Scope and security boundary
