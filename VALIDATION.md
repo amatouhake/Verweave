@@ -159,3 +159,52 @@ Not covered by this test:
 - 26.40 to 26.52 clients, which would also be sent `y_2026_drop_4`.
 
 The change was proposed upstream in [EndstoneMC/endweave#91](https://github.com/EndstoneMC/endweave/pull/91).
+
+## 2026-12-23: main build on three servers, with an Endstone server
+
+Result: **passed on localhost**, except that throwing an item was silent on the 26.70 server (see the next entry).
+
+Build under test:
+
+- Verweave from `main` at `e708b2d`, which has Endweave at `a24f608`
+- `Verweave.dll` SHA-256: `FE149E8EF93900E6ACEFB038A65944E1C3801EFC5061E704AF483A473AD55956`
+
+Environment:
+
+- Client: Minecraft Bedrock 1.26.60, protocol 2225, `"mode": "auto"`
+- Server A: `127.0.0.1:19132`, BDS 1.26.60 with LeviLamina, protocol 2225, `online-mode=false`
+- Server B: `127.0.0.1:19170`, BDS 1.26.70.3, protocol 2259, `online-mode=true`
+- Server C: `127.0.0.1:19232`, BDS 1.26.71 with Endstone 0.11.18 (a custom build) and without Endweave, protocol 2259, `online-mode=true`
+
+Joined in the order A, B, C, A in one client session. `verweave.log` shows bridging for B and C only, and no warning or error.
+
+- B: the ice ball, icicle and ice crystal had their names and textures, and the icicle and ice crystal could be placed, with their sounds. This is the Drop 4 change from the entry above, now in `main`.
+- C: terrain, movement, chat and other players looked right, and a command of a server plugin worked.
+- A: throwing a snowball made a sound. On B it did not.
+
+## 2026-12-23: sounds of thrown items (trial builds)
+
+Result: **passed on localhost for the throw and breaking sounds; an eye of ender that shatters still sounds wrong**. `main` does not contain this change.
+
+Cause: a 26.70 server plays a thrown item's sounds as the projectile's own, for example `throw` of `minecraft:ender_pearl`, where a 26.60 server sends `throw` of `minecraft:player`. A 26.60 client has no sound for the projectile, so it plays nothing. The packet's shape is the same, so Endweave passed it on unchanged.
+
+Builds under test: `main` at `e708b2d` with temporary changes to the Endweave submodule and, in the first two, a sound log. None of them is committed here.
+
+- First trial, sound change and a sound log. SHA-256: `5AE096C69745BF5AE357C0863073BD8DC243FA556E3605ACA9AEAC04C493E153`
+- Second trial, which also logged untranslated connections, to compare servers A and B. SHA-256: `312B5DD6D004C61AA05B3187F6B444C6B1D4CE259CA37CB1BC30044125CE6203`
+- Third trial, sound change without the log, and with the eye of ender's shattering sound dropped. SHA-256: `72DF3E362AA7F76B2C958437B53436641C98421D942D54E08AE0C4CD84656C00`
+
+Same client as above, on server B unless noted:
+
+- Throw sound heard: snowball, egg, ice ball, ender pearl, eye of ender, splash potion, lingering potion, bottle o' enchanting, wind charge and fishing rod.
+- Breaking sound heard: ice ball, splash potion, lingering potion and bottle o' enchanting. The ice ball uses the snowball's throw sound and its own breaking sound.
+- Placing and breaking blocks, doors, chests and dropping an item sounded as before.
+- The ender pearl's teleport sound was heard on A and B, near and far. Both servers send the same event for it.
+- Eye of ender that shatters: A sends `LevelEvent` 1041, the item frame break sound. B sends `death` of the eye, and the client plays what sounds like a death. The third trial made it silent, which is easy to mistake for an eye that survived, so that part was left out of the upstream change.
+
+Not covered by this test:
+
+- The exact change proposed upstream, which is the third trial without the dropped sound.
+- 26.40 to 26.52 clients.
+
+The change was proposed upstream in [EndstoneMC/endweave#92](https://github.com/EndstoneMC/endweave/pull/92).
