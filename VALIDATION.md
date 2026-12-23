@@ -124,3 +124,38 @@ Not covered by this test:
 - The disconnect message after a translation error: no error occurred.
 - Gameplay and long sessions on server B: both stays were under 30 seconds, and what was done in the world was not recorded.
 - Dropped packets: they are only logged with `log_packets: true`.
+
+## 2026-12-23: Drop 4 content with the experiment turned on (trial build)
+
+Result: **passed on localhost for the ice ball, icicle and ice crystal; the ice ball's throw sound is missing**. `main` does not contain this change.
+
+Build under test:
+
+- Verweave built from `main` at `1b06ee6` with `patches/endweave/drop4-experiment.patch` from the `experiment/drop4` branch applied to the Endweave submodule. The patch was removed from the working tree after the build.
+- `Verweave.dll` SHA-256: `6D54E2BFBDC6C1510A5735470CCA895D66B4335E8C970E8F243373A1649BFCBB`
+
+Environment:
+
+- Client: Minecraft Bedrock 1.26.60, protocol 2225, `"mode": "auto"`
+- Server: `127.0.0.1:19170`, BDS 1.26.70.3, protocol 2259, `online-mode=true`
+
+Checked first, without a server:
+
+- A 1.26.60 world with the experiment "Drop 4 of 2026" on showed the items and a thrown ice ball almost the same as 26.70 does. Its `level.dat` has `y_2026_drop_4: 1` under `experiments`, the name the patch uses.
+
+Observed on the server:
+
+- The items showed their textures, and their names in both English and Japanese. Without the patch, the ice ball showed `item.ice_ball.name` and no texture.
+- A thrown ice ball was visible in flight. Without the patch it was invisible.
+- A placed icicle and ice crystal looked right and stayed.
+- Moving, placing, breaking and chat showed nothing unusual, and `verweave.log` had no warning or error.
+- No sound was heard when throwing an ice ball. `ICE_BALL_THROW` is new in protocol 2259, and the 26.60 Drop 4 resource pack has a break sound for the ice ball but no throw sound.
+- No sound was heard when throwing a snowball either, while a bow was audible. Whether translation causes this is not known: it has not been compared with a 26.60 server.
+
+Not covered by this test:
+
+- Blocks new in 26.70, such as the calcite and ice brick sets. They still appear as Endweave's fallbacks.
+- Frostbites, and the ice ball's break sound.
+- 26.40 to 26.52 clients, which would also be sent `y_2026_drop_4`.
+
+The change was proposed upstream in [EndstoneMC/endweave#91](https://github.com/EndstoneMC/endweave/pull/91).
