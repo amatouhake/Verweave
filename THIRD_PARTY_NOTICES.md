@@ -15,7 +15,7 @@ source archives do not include submodule contents.
 ## Endweave
 
 - Repository: <https://github.com/EndstoneMC/endweave>
-- Version: v0.7.0, pinned as a git submodule
+- Version: v0.7.0 plus one commit (`a24f608`), pinned as a git submodule
 - License: Apache License 2.0
 - Use: protocol translation engine, protocol mappings and fallback tables, linked as part of `VerweaveEngine`. Endweave's Python/Endstone plugin layer and nanobind binding are not used.
 
