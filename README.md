@@ -2,6 +2,8 @@
 
 Verweave (formerly Noboundaries) is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
 
+There is also a prototype for the other side: a mod for a LeviLamina dedicated server that lets clients on another version join it. See [Dedicated server](#dedicated-server-prototype).
+
 The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a 1.26.70 server (protocol 2259). The translation engine is Endweave's C++ engine, built without Endstone, together with the EndstoneMC bedrock-protocol codec library. Verweave is not an EndstoneMC project and is not endorsed by EndstoneMC.
 
 > [!NOTE]
@@ -23,11 +25,11 @@ Known limits:
 - Only servers added manually under "My Servers" are validated. Friends' worlds are refused by the client's own "game update required" check before any connection is attempted, and LAN-discovered entries fail during connection setup; both happen before the packet layer the mod translates. Realms and Featured Servers are unsupported.
 - Packets with no counterpart in the other version are dropped, as Endweave does. A packet that fails to translate closes the connection, with a message on the disconnect screen that points to `verweave.log`; continuing would leave the client and the server out of step.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors. The exception is content the old client already ships behind an experiment: a 26.60 client on a 26.70 server is told to turn on "Drop 4 of 2026", so ice balls, icicles and ice crystals show as themselves.
-- Android, consoles and server-side use are unsupported.
+- Android and consoles are unsupported.
 
 ## Scope and security boundary
 
-Verweave translates application protocol data inside the user's own client for interoperability. It does not attempt to bypass Microsoft/Xbox authentication, connection encryption, server bans, allow lists, permissions or anti-cheat enforcement, and it does not redistribute Minecraft executables, textures, sounds or asset files. It does alter the protocol version and packet representations needed for cross-version compatibility; that can still violate a server's rules or expectations. Use it only where the server owner allows modified clients and cross-version connections.
+Verweave translates application protocol data inside the user's own client, or inside a dedicated server by its owner's choice, for interoperability. It does not attempt to bypass Microsoft/Xbox authentication, connection encryption, server bans, allow lists, permissions or anti-cheat enforcement, and it does not redistribute Minecraft executables, textures, sounds or asset files. It does alter the protocol version and packet representations needed for cross-version compatibility; that can still violate a server's rules or expectations. Use it only where the server owner allows modified clients and cross-version connections.
 
 The protocol mapping tables contain identifiers, numeric ids, state names and values, block properties and fallback correspondences. They do not contain new-item textures, localized display names, sounds or behaviors, which is why unsupported new content appears as fallback content in the old client.
 
@@ -54,6 +56,14 @@ The prototype's `"enabled": true` / `false` is still read when `mode` is absent,
 
 Restart the client after editing the file.
 
+## Dedicated server (prototype)
+
+`server/` builds Verweave for a LeviLamina dedicated server. It translates for each client whose version differs from the server's, so those players need no mod. It has been tested with one 1.26.70 client on a local 1.26.60 server, joined by address, in short sessions; see `VALIDATION.md` for what is not covered yet.
+
+- A client announces its protocol in its first packet and the server knows its own, so there is no protocol to set. Clients on the server's own version are left alone.
+- The server mod reads the same `config.json`, in the server's `mods/Verweave/config/`. `mode` is `"auto"` or `"off"`; `"manual"` is treated as `"auto"`, and `target_protocol` is not used.
+- The server still advertises its own version.
+
 ## Build
 
 Prerequisites: Windows x64, Visual Studio 2022 C++ tools, Python 3.12 or newer, xmake, and network access for xmake packages. Clone with submodules:
@@ -74,7 +84,17 @@ xmake run VerweaveTests
 
 The DLL, PDB and manifest are written to `bin/Verweave/`.
 
-GitHub Actions runs the same build and the tests on every push to `main` and on pull requests (`.github/workflows/build.yml`), and keeps the built `bin/Verweave/` as an artifact.
+The dedicated server mod is an xmake project of its own. Keep `-P .`; without it xmake uses the client's project in the parent directory:
+
+```powershell
+cd server
+xmake f -P . -a x64 -m release -p windows -y
+xmake build -P . Verweave
+```
+
+Its files are written to `server/bin/Verweave/`. Copy that folder into the server's `mods/` directory.
+
+GitHub Actions runs the same builds and the tests on every push to `main` and on pull requests (`.github/workflows/build.yml`), and keeps the built client and server mods as artifacts.
 
 ## Deployment
 
@@ -94,7 +114,7 @@ Delete the old `mods/Noboundaries/` folder. Copy `config/config.json` into `mods
 
 - [Endweave](https://github.com/EndstoneMC/endweave), Apache-2.0: protocol translation semantics and generated mappings.
 - [bedrock-protocol](https://github.com/EndstoneMC/bedrock-protocol), MIT: typed Bedrock packet codecs.
-- [LeviLamina](https://github.com/LiteLDev/LeviLamina), LGPL-3.0: client mod loader and SDK.
+- [LeviLamina](https://github.com/LiteLDev/LeviLamina), LGPL-3.0: client and server mod loader and SDK.
 - [JSON for Modern C++](https://github.com/nlohmann/json), MIT: configuration serialization.
 
 See `THIRD_PARTY_NOTICES.md` and the licenses directory.

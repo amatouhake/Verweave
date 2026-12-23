@@ -213,4 +213,32 @@ void testVersionBridge() {
     sameManual.processOutgoing(&samePeer, handshakeFrame(2225));
     check(lines.size() == 1 && lines[0].find("target_protocol 2225") != std::string::npos,
           "manual mode logs that the client already uses the target");
+
+    // On a 26.60 server, each client is bridged by the protocol it announces: a newer one is
+    // translated the other way round, and one on the server's version is left alone.
+    app::Config serverSide;
+    serverSide.mode = app::Mode::Auto;
+    network::Bridge server(serverSide, {}, [] { return std::optional<std::int32_t>{2225}; });
+    int newerClient = 0;
+    int sameClient = 0;
+    auto newerHandshake = server.processOutgoing(&newerClient, handshakeFrame(2259));
+    check(newerHandshake.kind == network::OutgoingResult::Kind::Replace, "a newer client's handshake is rewritten");
+    auto newerFrame = network::parsePacketFrame(newerHandshake.data);
+    check(newerFrame && network::readBigEndianInt32(newerFrame->payload) == std::optional{2225},
+          "an older server sees its own protocol");
+    auto newerLogin = server.processOutgoing(&newerClient, loginFrame(2259));
+    auto newerLoginFrame = network::parsePacketFrame(newerLogin.data);
+    check(newerLoginFrame && network::readBigEndianInt32(newerLoginFrame->payload) == std::optional{2225},
+          "a newer client's login names the server's protocol");
+    check(server.processOutgoing(&sameClient, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
+          "a client on the server's version passes through");
+    check(server.isBridged(&newerClient) && !server.isBridged(&sameClient), "only the newer client is bridged");
+    std::string toNewer = network::makePacketFrame(143, networkSettings2225());
+    check(server.processIncoming(&newerClient, toNewer).kind == network::IncomingResult::Kind::Replace,
+          "a packet to the newer client is translated");
+    auto toNewerFrame = network::parsePacketFrame(toNewer);
+    check(toNewerFrame && toNewerFrame->payload == networkSettings2225() + '\0', "the newer client gets its own layout");
+    std::string toSame = network::makePacketFrame(143, networkSettings2225());
+    check(server.processIncoming(&sameClient, toSame).kind == network::IncomingResult::Kind::Pass,
+          "a packet to the same-version client is unchanged");
 }

@@ -244,3 +244,26 @@ Not covered by this test:
 
 - The other twelve villager professions. The 26.70.3 server program holds a `mob.villager.work_` name for each, and the 26.60 samples have none of them.
 - A zombie turning into a frostbite and the music disc Flurry. The 26.60 samples have no sound for either.
+
+## 2026-12-24: a 26.70 client on a 26.60 dedicated server (server-side prototype)
+
+Result: **passed for one player in a short session**. The translation ran in the server; the client had no mods.
+
+Build under test: the `server/` project on `feature/server-bridge`, uncommitted on top of `d9a6d2f`. SHA-256: `5075A054A996A0EC560B99274A1538EA4EA3F8666AF1AB4B66521C0F6B7DF86B`
+
+- Client: 1.26.70.03, protocol 2259, without LeviLamina mods
+- Server: `127.0.0.1:19132`, BDS 1.26.60.6 with LeviLamina 26.60.7, protocol 2225, `online-mode=false`, `transport=nethernet`. Lamium Server and LegacyScriptEngine were also loaded.
+
+What was checked:
+
+- Joining by address worked, although the server advertises protocol 2225 and version 1.26.60. The log has `Bridging protocol 2259 to 2225 (wire 2259 -> 2225)`.
+- The player reported no problem with chat, block actions, chunk loading or how entities behave.
+- Leaving and joining again about four seconds later worked. The log has a second `Bridging protocol` line, and the player reported no problem.
+- In both sessions, about four minutes in all, the log had no translation error and no dropped or refused packet.
+
+Not covered by this test:
+
+- Players on 26.60 and 26.70 at the same time. Only the unit tests cover two connections.
+- Long sessions and survival play
+- The disconnect after a packet that cannot be translated
+- `online-mode=true`, a 26.71 client, joining from the LAN list, and joining over the internet

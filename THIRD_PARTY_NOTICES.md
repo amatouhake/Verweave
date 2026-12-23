@@ -5,7 +5,9 @@
 Verweave's source is at <https://github.com/amatouhake/Verweave>. A release is
 built from the tag `v<version>` matching the version in `manifest.json`; the
 build steps are in the README's Build section, and `xmake-requires.lock` at
-that tag pins the dependency versions listed below.
+that tag pins the dependency versions listed below. The dedicated server mod
+is pinned by `server/xmake-requires.lock`; its versions are the same except
+where noted.
 
 Endweave and bedrock-protocol are git submodules. To obtain the complete
 corresponding source, clone with `git clone --recurse-submodules` or run
@@ -44,7 +46,7 @@ v3.12.0, MIT, copyright 2013-2025 Niels Lohmann. Its license is included in
 
 ## LeviLamina
 
-[LeviLamina](https://github.com/LiteLDev/LeviLamina) 26.60.4 is a separately installed
+[LeviLamina](https://github.com/LiteLDev/LeviLamina) 26.60.4 (client) or 26.60.7 (dedicated server) is a separately installed
 runtime and SDK licensed under LGPL-3.0. Its license remains applicable to that
 dependency. Verweave does not bundle Minecraft or the LeviLamina runtime.
 The SDK's [GPL text](licenses/LeviLamina-GPL-3.0.txt) and
@@ -88,10 +90,11 @@ is retained from [mingw-w64 at commit 57b5950](https://github.com/mingw-w64/ming
 ## Build-time import libraries
 
 Two import libraries are generated during the build and are not shipped separately:
-`LeviLamina.lib` from the official LeviLamina release DLL's exports, and
+`LeviLamina.lib` from the official LeviLamina release DLL's exports (for the dedicated
+server, from the LeviLamina package that xmake builds from source), and
 `bedrock_runtime_api.lib`, made by LiteLDev's prelink tool from
 [bedrock-runtime-data](https://github.com/LiteLDev/bedrock-runtime-data)
-v26.60.5-client.22 (MIT) for the delay-loaded `bedrock_runtime.dll`. Only import records reach
+v26.60.5-client.22, or v26.60.6-server.14 for the dedicated server, (MIT) for the delay-loaded `bedrock_runtime.dll`. Only import records reach
 `Verweave.dll`. A copy of the bedrock-runtime-data license is in
 [licenses/bedrock-runtime-data-MIT.txt](licenses/bedrock-runtime-data-MIT.txt).
 
