@@ -65,6 +65,10 @@ public:
     // Forgets the connections whose peer is one of `peers`. Returns how many were forgotten.
     std::size_t closePeers(std::span<void const* const> peers) noexcept;
     std::size_t sessionCount() const noexcept;
+    // True when packets of this connection are being changed.
+    bool isBridged(void const* peer) const noexcept;
+    // True after a translation error, when the connection is being closed.
+    bool hasFailed(void const* peer) const noexcept;
     void clearSessions() noexcept;
 
     app::Config const& config() const { return activeConfig; }
@@ -92,6 +96,8 @@ private:
 void start(app::Config const& config, LogSink log, Bridge::ServerProtocolSource serverProtocol = {});
 void stop() noexcept;
 std::size_t closePeers(std::span<void const* const> peers) noexcept;
+bool isBridged(void const* peer) noexcept;
+bool hasFailed(void const* peer) noexcept;
 
 OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept;
 IncomingResult processIncoming(void const* peer, std::string& data) noexcept;

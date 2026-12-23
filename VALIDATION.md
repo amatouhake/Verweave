@@ -227,3 +227,43 @@ Same client and servers as in the three-server test above. Joined in the order A
 Not covered by this test:
 
 - Joining the same server again within one second, when the earlier probe may be reused. The two joins of B were about six seconds apart.
+
+## 2026-12-24: other sounds a 26.70 server names differently (tracing build)
+
+Result: **a villager's work sound is lost; an enderman's teleport is unsettled; the rest checked was heard**. Nothing was changed for these. Work on them is paused.
+
+Build under test: `main` at `d9a6d2f` with an uncommitted change that logs the sounds and particles a server sends. Translation is the same as `main`. SHA-256: `CB318BC4F00DE23E8BF52B2FF4447F7910483B5BE0646EAEE8C2B5FECFB8C8C3`
+
+Same client and servers A and B as in the three-server test above. What was heard was compared with the log.
+
+- Villager at a stonecutter: A sends `block.stonecutter.use`. B sends `mob.villager.work_mason`, which a 26.60 client has no sound for. It came six times in about two minutes on B, and no work sound was noticed there. On A an unfamiliar sound was heard.
+- Enderman teleport: A sends `LevelEvent` 1018. B sends the sound event `teleport` of `minecraft:enderman`. Some sound was heard on B, but the enderman's damage sounds covered it, so whether the client plays the teleport is not known.
+- Heard on B: the frostbite's own sounds, a button, and a dispenser firing and failing to fire.
+
+Not covered by this test:
+
+- The other twelve villager professions. The 26.70.3 server program holds a `mob.villager.work_` name for each, and the 26.60 samples have none of them.
+- A zombie turning into a frostbite and the music disc Flurry. The 26.60 samples have no sound for either.
+
+## 2026-12-24: a 26.70 client on a 26.60 dedicated server (server-side prototype)
+
+Result: **passed for one player in a short session**. The translation ran in the server; the client had no mods.
+
+Build under test: the `server/` project on `feature/server-bridge`, uncommitted on top of `d9a6d2f`. SHA-256: `5075A054A996A0EC560B99274A1538EA4EA3F8666AF1AB4B66521C0F6B7DF86B`
+
+- Client: 1.26.70.03, protocol 2259, without LeviLamina mods
+- Server: `127.0.0.1:19132`, BDS 1.26.60.6 with LeviLamina 26.60.7, protocol 2225, `online-mode=false`, `transport=nethernet`. Lamium Server and LegacyScriptEngine were also loaded.
+
+What was checked:
+
+- Joining by address worked, although the server advertises protocol 2225 and version 1.26.60. The log has `Bridging protocol 2259 to 2225 (wire 2259 -> 2225)`.
+- The player reported no problem with chat, block actions, chunk loading or how entities behave.
+- Leaving and joining again about four seconds later worked. The log has a second `Bridging protocol` line, and the player reported no problem.
+- In both sessions, about four minutes in all, the log had no translation error and no dropped or refused packet.
+
+Not covered by this test:
+
+- Players on 26.60 and 26.70 at the same time. Only the unit tests cover two connections.
+- Long sessions and survival play
+- The disconnect after a packet that cannot be translated, and the disconnect of translated players when the mod is turned off. Both were changed after this test; the changed build was only checked to load and stop on the same server.
+- `online-mode=true`, a 26.71 client, joining from the LAN list, and joining over the internet

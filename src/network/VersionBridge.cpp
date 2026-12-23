@@ -377,6 +377,23 @@ std::size_t Bridge::sessionCount() const noexcept {
     }
 }
 
+bool Bridge::isBridged(void const* peer) const noexcept {
+    try {
+        return findSession(peer) != nullptr;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool Bridge::hasFailed(void const* peer) const noexcept {
+    try {
+        auto const session = findSession(peer);
+        return session && session->failed.load();
+    } catch (...) {
+        return false;
+    }
+}
+
 void Bridge::clearSessions() noexcept {
     try {
         std::lock_guard lock(sessionsMutex);
@@ -402,6 +419,16 @@ void stop() noexcept {
 std::size_t closePeers(std::span<void const* const> peers) noexcept {
     auto bridge = currentBridge();
     return bridge ? bridge->closePeers(peers) : 0;
+}
+
+bool isBridged(void const* peer) noexcept {
+    auto bridge = currentBridge();
+    return bridge && bridge->isBridged(peer);
+}
+
+bool hasFailed(void const* peer) noexcept {
+    auto bridge = currentBridge();
+    return bridge && bridge->hasFailed(peer);
 }
 
 OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept {
