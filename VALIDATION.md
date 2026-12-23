@@ -227,3 +227,20 @@ Same client and servers as in the three-server test above. Joined in the order A
 Not covered by this test:
 
 - Joining the same server again within one second, when the earlier probe may be reused. The two joins of B were about six seconds apart.
+
+## 2026-12-24: other sounds a 26.70 server names differently (tracing build)
+
+Result: **a villager's work sound is lost; an enderman's teleport is unsettled; the rest checked was heard**. Nothing was changed for these. Work on them is paused.
+
+Build under test: `main` at `d9a6d2f` with an uncommitted change that logs the sounds and particles a server sends. Translation is the same as `main`. SHA-256: `CB318BC4F00DE23E8BF52B2FF4447F7910483B5BE0646EAEE8C2B5FECFB8C8C3`
+
+Same client and servers A and B as in the three-server test above. What was heard was compared with the log.
+
+- Villager at a stonecutter: A sends `block.stonecutter.use`. B sends `mob.villager.work_mason`, which a 26.60 client has no sound for. It came six times in about two minutes on B, and no work sound was noticed there. On A an unfamiliar sound was heard.
+- Enderman teleport: A sends `LevelEvent` 1018. B sends the sound event `teleport` of `minecraft:enderman`. Some sound was heard on B, but the enderman's damage sounds covered it, so whether the client plays the teleport is not known.
+- Heard on B: the frostbite's own sounds, a button, and a dispenser firing and failing to fire.
+
+Not covered by this test:
+
+- The other twelve villager professions. The 26.70.3 server program holds a `mob.villager.work_` name for each, and the 26.60 samples have none of them.
+- A zombie turning into a frostbite and the music disc Flurry. The 26.60 samples have no sound for either.
