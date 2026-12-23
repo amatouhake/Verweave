@@ -83,3 +83,44 @@ Not covered by this test:
 
 - Remote Internet servers (this was still loopback), Realms, and Featured Servers.
 - What exactly differs in the LAN session negotiation (the discovery response or signaling exchange has not been captured or analyzed), and whether it could be bridged at all.
+
+## 2026-12-23: auto mode, alternating between protocol 2225 and 2259 servers
+
+Result: **passed on localhost; every join reached the world without changing the configuration**.
+
+Build under test:
+
+- Verweave built from `main` at `fa2c627`, installed as `mods/Verweave/` with `mods/Noboundaries/` moved out of `mods/`
+- `Verweave.dll` SHA-256: `FAAF29D8A08DE73CDC350ABD8784AD30E160E5947C086F7CD0E7A8D224070399`
+
+Environment:
+
+- Client: Minecraft Bedrock 1.26.60+3c21f4e, protocol 2225, LeviLamina 26.60.14, with Lamium 0.12.0
+- Configuration: the defaults written at first launch (`"mode": "auto"`, `log_packets: false`)
+- Server A: `127.0.0.1:19132`, 1.26.60, protocol 2225, `online-mode=false`
+- Server B: `127.0.0.1:19170`, BDS 1.26.70.3, protocol 2259, `online-mode=true`
+
+Joins, all in one game session:
+
+| Time | Server | Protocol reported by `/v1/join` | Bridged | World loaded |
+| --- | --- | --- | --- | --- |
+| 17:23:58 | A | 2225 | no | yes |
+| 17:26:25 | B | 2259 | 2225 -> 2259 | yes |
+| 17:26:52 | A | 2225 | no | yes |
+| 17:27:05 | B | 2259 | 2225 -> 2259 | yes |
+
+Log evidence:
+
+- The answer to `/v1/join` took 1 to 2 ms, and bridging started about 0.3 s after it, so the answer was there before the connection's first packet.
+- Joining A after B was not bridged, and joining B again was: no state carried over from the previous connection.
+- `verweave.log` contained no warning or error, and the client's game log contained no error. The game closed normally.
+- "World loaded" is read from the client's game log, where Lamium loaded its per-server data and joined the level after each join. The servers' own logs were not checked.
+- Each join asked the server twice, because the game passes through both hooked entry points. It did no harm here.
+- A local world opened before these joins also worked, with no probe and no bridging.
+
+Not covered by this test:
+
+- Servers across the Internet, where the answer may take longer than the 1.5 second wait.
+- The disconnect message after a translation error: no error occurred.
+- Gameplay and long sessions on server B: both stays were under 30 seconds, and what was done in the world was not recorded.
+- Dropped packets: they are only logged with `log_packets: true`.
