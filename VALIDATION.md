@@ -265,5 +265,5 @@ Not covered by this test:
 
 - Players on 26.60 and 26.70 at the same time. Only the unit tests cover two connections.
 - Long sessions and survival play
-- The disconnect after a packet that cannot be translated
+- The disconnect after a packet that cannot be translated, and the disconnect of translated players when the mod is turned off. Both were changed after this test; the changed build was only checked to load and stop on the same server.
 - `online-mode=true`, a 26.71 client, joining from the LAN list, and joining over the internet

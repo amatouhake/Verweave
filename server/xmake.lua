@@ -19,7 +19,8 @@ option("target_type")
     set_values("server")
 option_end()
 
-add_requires("levilamina 26.60.7", {configs = {target_type = "server"}})
+includes("../packages/levilamina-server-sdk.lua")
+add_requires("levilamina-server-sdk 26.60.7", {configs = {shared = true}})
 add_requires("levibuildscript 0.6.1")
 add_requires("nlohmann_json v3.12.0")
 
@@ -76,7 +77,7 @@ target("Verweave")
     set_kind("shared")
     set_symbols("debug")
     add_deps("VerweaveEngine")
-    add_packages("levilamina", "nlohmann_json")
+    add_packages("levilamina-server-sdk", "nlohmann_json")
     add_includedirs(path.join(root, "src"), path.join(root, "engine", "include"), "src")
     add_headerfiles("src/**.h")
     add_files(

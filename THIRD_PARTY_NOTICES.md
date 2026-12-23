@@ -90,8 +90,7 @@ is retained from [mingw-w64 at commit 57b5950](https://github.com/mingw-w64/ming
 ## Build-time import libraries
 
 Two import libraries are generated during the build and are not shipped separately:
-`LeviLamina.lib` from the official LeviLamina release DLL's exports (for the dedicated
-server, from the LeviLamina package that xmake builds from source), and
+`LeviLamina.lib` from the official LeviLamina release DLL's exports, and
 `bedrock_runtime_api.lib`, made by LiteLDev's prelink tool from
 [bedrock-runtime-data](https://github.com/LiteLDev/bedrock-runtime-data)
 v26.60.5-client.22, or v26.60.6-server.14 for the dedicated server, (MIT) for the delay-loaded `bedrock_runtime.dll`. Only import records reach

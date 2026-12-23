@@ -83,7 +83,13 @@ public:
     }
 
     bool disable() {
-        // Players on another version cannot be understood from here on; the server drops them itself.
+        // Players on another version cannot be understood once the hooks are gone, so they leave first.
+        if (auto const count = disconnectBridgedClients(
+                "Verweave was turned off on this server, and your game is on another version."
+            );
+            count != 0) {
+            mod.getLogger().info("Disconnected {} client(s) on another version", count);
+        }
         bool const removed = uninstallServerHooks();
         network::stop();
         if (!removed) mod.getLogger().error("Verweave could not remove one or more network hooks");

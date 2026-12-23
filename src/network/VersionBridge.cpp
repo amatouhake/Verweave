@@ -385,6 +385,15 @@ bool Bridge::isBridged(void const* peer) const noexcept {
     }
 }
 
+bool Bridge::hasFailed(void const* peer) const noexcept {
+    try {
+        auto const session = findSession(peer);
+        return session && session->failed.load();
+    } catch (...) {
+        return false;
+    }
+}
+
 void Bridge::clearSessions() noexcept {
     try {
         std::lock_guard lock(sessionsMutex);
@@ -415,6 +424,11 @@ std::size_t closePeers(std::span<void const* const> peers) noexcept {
 bool isBridged(void const* peer) noexcept {
     auto bridge = currentBridge();
     return bridge && bridge->isBridged(peer);
+}
+
+bool hasFailed(void const* peer) noexcept {
+    auto bridge = currentBridge();
+    return bridge && bridge->hasFailed(peer);
 }
 
 OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept {

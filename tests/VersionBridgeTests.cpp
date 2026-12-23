@@ -241,4 +241,17 @@ void testVersionBridge() {
     std::string toSame = network::makePacketFrame(143, networkSettings2225());
     check(server.processIncoming(&sameClient, toSame).kind == network::IncomingResult::Kind::Pass,
           "a packet to the same-version client is unchanged");
+
+    // A packet from the client that cannot be translated also queues a reason in the client's version.
+    check(!server.hasFailed(&newerClient), "a working connection has not failed");
+    auto brokenStatus = server.processOutgoing(&newerClient, network::makePacketFrame(129, std::string()));
+    check(brokenStatus.kind == network::OutgoingResult::Kind::Drop, "an untranslatable packet to the server is dropped");
+    check(server.hasFailed(&newerClient), "the connection counts as failed");
+    std::string reason;
+    check(server.takeInjectedIncoming(&newerClient, reason), "the disconnect is ready without another packet");
+    auto reasonFrame = network::parsePacketFrame(reason);
+    check(reasonFrame && reasonFrame->packetId == 5
+              && bedrock::protocol::decode_<2259, bedrock::protocol::DisconnectPacket>(reasonFrame->payload).has_value(),
+          "the disconnect is in the client's version");
+    check(!server.hasFailed(&sameClient), "another connection is unaffected");
 }

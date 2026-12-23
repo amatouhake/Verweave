@@ -3,16 +3,25 @@
 #include "network/VersionBridge.h"
 
 #include "ll/api/memory/Hook.h"
+#include "ll/api/service/Bedrock.h"
+#include "ll/api/thread/ServerThreadExecutor.h"
+#include "mc/common/SubClientId.h"
 #include "mc/network/BatchedNetworkPeer.h"
 #include "mc/network/Compressibility.h"
+#include "mc/network/NetworkConnection.h"
+#include "mc/network/NetworkIdentifier.h"
 #include "mc/network/NetworkPeer.h"
 #include "mc/network/NetworkSystem.h"
+#include "mc/network/ServerNetworkHandler.h"
 
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 namespace verweave::server {
 namespace {
@@ -26,6 +35,58 @@ bool closeInstalled = false;
 
 constexpr std::size_t maxPeerChain = 8;
 
+// Set while a packet that is already in the client's version goes out, so the send hook leaves it alone.
+thread_local bool sendingTranslated = false;
+
+// The connections being translated: all of them, or only the one that uses `peer`.
+std::vector<::NetworkIdentifier> bridgedConnections(void const* peer) {
+    std::vector<::NetworkIdentifier> ids;
+    auto system = ll::service::getNetworkSystem();
+    if (!system) return ids;
+    std::recursive_mutex& mutex = system->mConnectionsMutex;
+    std::lock_guard lock(mutex);
+    std::vector<std::unique_ptr<::NetworkConnection>>& connections = system->mConnections;
+    for (auto const& connection : connections) {
+        if (!connection) continue;
+        std::weak_ptr<::BatchedNetworkPeer>& weak = connection->mBatchedPeer;
+        auto const batched = weak.lock();
+        if (!batched || (peer && batched.get() != peer) || !network::isBridged(batched.get())) continue;
+        ids.push_back(connection->mId);
+    }
+    return ids;
+}
+
+// The player has been sent the reason. Have the server let go of the connection too, outside the
+// packet it is handling now. The peer is only compared, so it may be gone by then.
+void closeFailedConnection(void const* peer) noexcept {
+    try {
+        ll::thread::ServerThreadExecutor::getDefault().execute([peer] {
+            try {
+                auto handler = ll::service::getServerNetworkHandler();
+                if (!handler) return;
+                for (auto const& id : bridgedConnections(peer)) {
+                    handler->disconnectClient(id, ::SubClientId::PrimaryClient, ::Connection::DisconnectFailReason::Unknown);
+                }
+            } catch (...) {}
+        });
+    } catch (...) {}
+}
+
+// Sends what the translation added for this client: extra packets, or after a translation error the
+// Disconnect that tells the player why.
+void sendInjected(::BatchedNetworkPeer& peer) noexcept {
+    try {
+        std::string packet;
+        while (network::takeInjectedIncoming(&peer, packet)) {
+            sendingTranslated = true;
+            peer.sendPacket(packet, ::NetworkPeer::Reliability::ReliableOrdered, ::Compressibility::Compressible);
+            sendingTranslated = false;
+        }
+    } catch (...) {
+        sendingTranslated = false;
+    }
+}
+
 LL_TYPE_INSTANCE_HOOK(
     ServerPeerSendHook,
     ll::memory::HookPriority::Normal,
@@ -36,19 +97,22 @@ LL_TYPE_INSTANCE_HOOK(
     ::NetworkPeer::Reliability reliability,
     ::Compressibility compressible
 ) {
-    if (!network::isBridged(this)) {
+    if (sendingTranslated || !network::isBridged(this)) {
         origin(data, reliability, compressible);
         return;
     }
-    std::string packet = data;
+    std::string packet;
+    try {
+        packet = data;
+    } catch (...) {
+        return; // no memory for the copy: the client cannot read the original, so drop it
+    }
+    bool const failedBefore = network::hasFailed(this);
     if (network::processIncoming(this, packet).kind != network::IncomingResult::Kind::Drop) {
         origin(packet, reliability, compressible);
     }
-    // Packets the translation adds follow the one that caused them. After a translation error
-    // this is the Disconnect that tells the player why.
-    while (network::takeInjectedIncoming(this, packet)) {
-        origin(packet, ::NetworkPeer::Reliability::ReliableOrdered, ::Compressibility::Compressible);
-    }
+    sendInjected(*this);
+    if (!failedBefore && network::hasFailed(this)) closeFailedConnection(this);
 }
 
 LL_TYPE_INSTANCE_HOOK(
@@ -64,8 +128,16 @@ LL_TYPE_INSTANCE_HOOK(
         auto const status = origin(outData, timepointPtr);
         if (status != ::NetworkPeer::DataStatus::HasData) return status;
 
+        bool const failedBefore = network::hasFailed(this);
         auto processed = network::processOutgoing(this, outData);
-        if (processed.kind == network::OutgoingResult::Kind::Drop) continue;
+        if (processed.kind == network::OutgoingResult::Kind::Drop) {
+            if (!failedBefore && network::hasFailed(this)) {
+                // Tell the player now: the server may be waiting for this packet and send nothing more.
+                sendInjected(*this);
+                closeFailedConnection(this);
+            }
+            continue;
+        }
         if (processed.kind == network::OutgoingResult::Kind::Replace) outData = std::move(processed.data);
         return status;
     }
@@ -159,6 +231,25 @@ bool uninstallServerHooks() noexcept {
         return false;
     }
     return ok;
+}
+
+std::size_t disconnectBridgedClients(std::string const& message) noexcept {
+    std::size_t count = 0;
+    try {
+        auto handler = ll::service::getServerNetworkHandler();
+        if (!handler) return 0;
+        for (auto const& id : bridgedConnections(nullptr)) {
+            handler->disconnectClientWithMessage(
+                id,
+                ::SubClientId::PrimaryClient,
+                ::Connection::DisconnectFailReason::Unknown,
+                message,
+                std::nullopt
+            );
+            ++count;
+        }
+    } catch (...) {}
+    return count;
 }
 
 } // namespace verweave::server
