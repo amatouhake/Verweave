@@ -51,7 +51,7 @@ You need Windows x64, Minecraft 1.26.60 and LeviLamina Client 26.60.8 or later i
 
 A `.mcmod` file is a ZIP, so you can also rename it to `.zip` and extract its contents into `<LeviLauncher instance>/mods/Verweave/`.
 
-To update, do the same with the new file. Importing over an installed version can remove `config/`, so keep a copy of `config.json` if you changed it; extracting by hand leaves it alone. For the dedicated server, see [below](#dedicated-server).
+To update, do the same with the new file. Importing over an installed version can delete `config/` and `logs/`, so copy what you want to keep first; extracting by hand over the old files leaves both alone. For the dedicated server, see [below](#dedicated-server).
 
 To uninstall, close the game and delete `<instance>/mods/Verweave/`. This also deletes your settings and logs.
 
