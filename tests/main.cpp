@@ -15,6 +15,8 @@ void testConfig();
 void testTranslator();
 void testBridgeDecision();
 void testServerProtocol();
+void testHostProtocols();
+void testMessages();
 void testVersionBridge();
 
 int main() {
@@ -23,6 +25,8 @@ int main() {
     testTranslator();
     testBridgeDecision();
     testServerProtocol();
+    testHostProtocols();
+    testMessages();
     testVersionBridge();
     if (failures == 0) {
         std::cout << "all tests passed\n";

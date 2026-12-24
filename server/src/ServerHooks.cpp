@@ -38,11 +38,16 @@ constexpr std::size_t maxPeerChain = 8;
 // Set while a packet that is already in the client's version goes out, so the send hook leaves it alone.
 thread_local bool sendingTranslated = false;
 
+struct BridgedConnection {
+    ::NetworkIdentifier id;
+    network::Language language = network::Language::English;
+};
+
 // The connections being translated: all of them, or only the one that uses `peer`.
-std::vector<::NetworkIdentifier> bridgedConnections(void const* peer) {
-    std::vector<::NetworkIdentifier> ids;
+std::vector<BridgedConnection> bridgedConnections(void const* peer) {
+    std::vector<BridgedConnection> found;
     auto system = ll::service::getNetworkSystem();
-    if (!system) return ids;
+    if (!system) return found;
     std::recursive_mutex& mutex = system->mConnectionsMutex;
     std::lock_guard lock(mutex);
     std::vector<std::unique_ptr<::NetworkConnection>>& connections = system->mConnections;
@@ -51,9 +56,9 @@ std::vector<::NetworkIdentifier> bridgedConnections(void const* peer) {
         std::weak_ptr<::BatchedNetworkPeer>& weak = connection->mBatchedPeer;
         auto const batched = weak.lock();
         if (!batched || (peer && batched.get() != peer) || !network::isBridged(batched.get())) continue;
-        ids.push_back(connection->mId);
+        found.push_back({connection->mId, network::language(batched.get())});
     }
-    return ids;
+    return found;
 }
 
 // The player has been sent the reason. Have the server let go of the connection too, outside the
@@ -64,8 +69,8 @@ void closeFailedConnection(void const* peer) noexcept {
             try {
                 auto handler = ll::service::getServerNetworkHandler();
                 if (!handler) return;
-                for (auto const& id : bridgedConnections(peer)) {
-                    handler->disconnectClient(id, ::SubClientId::PrimaryClient, ::Connection::DisconnectFailReason::Unknown);
+                for (auto const& connection : bridgedConnections(peer)) {
+                    handler->disconnectClient(connection.id, ::SubClientId::PrimaryClient, ::Connection::DisconnectFailReason::Unknown);
                 }
             } catch (...) {}
         });
@@ -233,17 +238,17 @@ bool uninstallServerHooks() noexcept {
     return ok;
 }
 
-std::size_t disconnectBridgedClients(std::string const& message) noexcept {
+std::size_t disconnectBridgedClients() noexcept {
     std::size_t count = 0;
     try {
         auto handler = ll::service::getServerNetworkHandler();
         if (!handler) return 0;
-        for (auto const& id : bridgedConnections(nullptr)) {
+        for (auto const& connection : bridgedConnections(nullptr)) {
             handler->disconnectClientWithMessage(
-                id,
+                connection.id,
                 ::SubClientId::PrimaryClient,
                 ::Connection::DisconnectFailReason::Unknown,
-                message,
+                network::turnedOffMessage(connection.language),
                 std::nullopt
             );
             ++count;

@@ -295,3 +295,33 @@ The fix: IPv6 addresses get brackets, and a server added by name is also asked o
 Changed after this test: the HTTPS address is asked only for servers on port 19132, as this one is, because its answer does not say which port it is for.
 
 Not covered: a longer stay, what was done in the world, and a server whose own port and HTTPS address report different protocols, which only the unit tests cover.
+
+## 2026-12-24: a friend's world
+
+Result: **joined and played** from 1.26.60.05 (protocol 2225) in a friend's ordinary 1.26.70 world (protocol 2259), with trial builds. Chat typed on 26.60 does not reach the other players. The friend and the world are not named here.
+
+How the join got there:
+
+- Connecting straight to the address in the friend list reached the host but was refused: reason 45 (`NotAllowed`) without an invite, 136 (`NonceMissing`) with one. The host expects a nonce that a player gets by joining the Xbox session.
+- The trial build of `diag/friend-join-session` shows the session to the game with the game's own version and leaves the join to the game. The nonce was then present, and the host accepted the player.
+- A 26.70 transfer lobby in the friend list was joined the same way, and the server it transfers to was joined after auto mode asked it for its protocol.
+- Two joins in between ended with reason 95 (`NetherNetNegotiationTimeoutWaitingForResponse`). The unmodified 26.70 client could not join at that time either. The friend was playing online in a second game instance, and joining worked once that was closed.
+
+What the player checked in the friend's world:
+
+- Leaving and joining again, placing and breaking blocks, taking items from a chest and putting them in, skins and changing them, held items, commands, and death messages all worked. Ice balls had their texture and could be thrown.
+- Chat did not arrive in either direction at first. The host sends chat as `ChatPacket` (361), which was dropped. With the trial build `699A693BE73D` (start of its SHA-256), the friend's chat was shown.
+- Chat from 26.60 still does not reach the friend. `/tell` works both ways.
+- `verweave.log` had no translation error, and no dropped packet other than chat before that fix.
+
+Not covered: several guests at once, long sessions, Realms, and a host on a version other than 26.70.
+
+### The version that finds the game function by its code
+
+Result: **joined and rejoined**, with the client build of `feat/friend-worlds`. SHA-256: `91F614B021AA25EC7563659A12DA8173F6C0EB7F290FDB0DF6A59C4AC1F17886`. Same client version and the same kind of world as above.
+
+- Joining the friend's world from the friend list worked, and so did leaving and joining again. Both connections were bridged 2225 to 2259, and the log has no translation error or dropped packet.
+- The first chat message brought up the notice that other players cannot see it, in Japanese, the game's language.
+- An earlier build of the same branch joined the 26.70 transfer lobby and the server behind it.
+- Two connections shortly before had no address and a host that was not in the friend list, so they were passed through unchanged, and joining failed. As far as the player remembers, that was a Featured Server, which Verweave does not support.
+- Not covered with this build: seeing the friend's chat, which worked with the trial build above, and the English and Chinese notices.

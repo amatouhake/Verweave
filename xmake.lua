@@ -123,6 +123,7 @@ target("VerweaveTests")
         "src/app/Config.cpp",
         "src/network/BridgeDecision.cpp",
         "src/network/HttpProbe.cpp",
+        "src/network/Messages.cpp",
         "src/network/ServerProtocol.cpp",
         "src/network/VersionBridge.cpp"
     )

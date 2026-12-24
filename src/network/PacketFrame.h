@@ -67,6 +67,13 @@ inline std::string replaceFramePayload(std::string_view original, PacketFrame co
     return out;
 }
 
+// The same, for a payload that belongs to another packet: only the id in the header changes.
+inline std::string replaceFramePacket(PacketFrame const& frame, int packetId, std::string_view payload) {
+    std::string out = varUInt32((frame.header & ~0x3ffu) | (static_cast<std::uint32_t>(packetId) & 0x3ffu));
+    out.append(payload);
+    return out;
+}
+
 inline std::string makePacketFrame(std::uint32_t packetId, std::string_view payload) {
     std::string out = varUInt32(packetHeaderValue(packetId));
     out.append(payload);
