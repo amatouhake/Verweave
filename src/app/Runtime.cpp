@@ -79,18 +79,6 @@ bool Runtime::enable() {
     log.info = [this](std::string const& message) { mod.getLogger().info(message); };
     log.warn = [this](std::string const& message) { mod.getLogger().warn(message); };
     log.error = [this](std::string const& message) { mod.getLogger().error(message); };
-    // The prototype was installed as mods/Noboundaries. Running both would hook the same functions twice.
-    auto const oldMod = mod.getModDir().parent_path() / "Noboundaries" / "Noboundaries.dll";
-    std::error_code existsError;
-    if (std::filesystem::exists(oldMod, existsError)) {
-        mod.getLogger().error(
-            "The old Noboundaries mod is still installed at {}. Delete the mods/Noboundaries folder "
-            "(copy config/config.json first if you changed it) and start the game again. "
-            "Verweave stays off until then.",
-            oldMod.string()
-        );
-        return false;
-    }
 
     if (activeConfig.mode == Mode::Off) {
         network::start(activeConfig, std::move(log));

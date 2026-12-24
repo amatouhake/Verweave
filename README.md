@@ -1,6 +1,6 @@
 # Verweave
 
-Verweave (formerly Noboundaries) is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
+Verweave is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
 
 There is also a prototype for the other side: a mod for a LeviLamina dedicated server that lets clients on another version join it. See [Dedicated server](#dedicated-server-prototype).
 
@@ -17,7 +17,13 @@ The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a
 
 ## Status
 
-Experimental. A localhost smoke test on 2026-12-21 successfully joined a vanilla BDS 1.26.70.3 server from a 1.26.60 client, entered the world, moved, placed and broke blocks, used chat, and loaded chunks; see `VALIDATION.md`. This is not exhaustive verification. Use it first only on your own server or a server whose owner allows client modifications. Do not use it on Featured Servers or other servers where modified clients or translated traffic break the rules.
+Experimental, with no release yet. Everything below was checked with a 1.26.60 client, in short sessions:
+
+- Joining 1.26.70 and 1.26.71 servers on the same PC, and one public 1.26.70 server across the Internet
+- Joining a friend's 1.26.70 world from the friend list
+- Moving, placing and breaking blocks, chat (with the limit below) and loading chunks
+
+`VALIDATION.md` has the details and what is not covered; long sessions are not. Use Verweave first only on your own server or a server whose owner allows client modifications. Do not use it on Featured Servers or other servers where modified clients or translated traffic break the rules.
 
 Known limits:
 
@@ -28,6 +34,14 @@ Known limits:
 - Packets with no counterpart in the other version are dropped, as Endweave does. A packet that fails to translate closes the connection, with a message on the disconnect screen that points to `verweave.log`; continuing would leave the client and the server out of step.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors. The exception is content the old client already ships behind an experiment: a 26.60 client on a 26.70 server is told to turn on "Drop 4 of 2026", so ice balls, icicles and ice crystals show as themselves.
 - Android and consoles are unsupported.
+
+## Install
+
+You need Windows x64, Minecraft 1.26.60 and LeviLamina Client 26.60.4 or later in the 26.60 series.
+
+There is no release yet, so [build it](#build) and copy the files as described in [Deployment](#deployment). Every push to `main` also leaves a development build on the [Actions](https://github.com/amatouhake/Verweave/actions) page for 14 days; downloading it needs a GitHub account.
+
+To uninstall, close the game and delete `<instance>/mods/Verweave/`. This also deletes your settings and logs.
 
 ## Scope and security boundary
 
@@ -54,7 +68,7 @@ After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
 - `target_protocol`: the exact protocol the server expects in manual mode; auto mode ignores it. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.
 - `log_packets`: logs the first translated or dropped packet of each packet type. Keep this off during normal play; movement packets are frequent.
 
-The prototype's `"enabled": true` / `false` is still read when `mode` is absent, as `"manual"` / `"off"`, with a warning. Replace it with `mode`.
+The older setting `"enabled": true` / `false` is still read when `mode` is absent, as `"manual"` / `"off"`, with a warning. Replace it with `mode`.
 
 Restart the client after editing the file.
 
@@ -70,7 +84,7 @@ Messages Verweave shows in the game follow the game's language: Japanese, Simpli
 
 ## Build
 
-Prerequisites: Windows x64, Visual Studio 2022 C++ tools, Python 3.12 or newer, xmake, and network access for xmake packages. Clone with submodules:
+Prerequisites: Windows x64, Visual Studio 2022 C++ tools with clang-cl, Python 3.12 or newer, xmake, and network access for xmake packages. Clone with submodules:
 
 ```powershell
 git clone --recurse-submodules https://github.com/amatouhake/Verweave.git
@@ -105,14 +119,14 @@ GitHub Actions runs the same builds and the tests on every push to `main` and on
 Copy these files into `<LeviLauncher instance>/mods/Verweave/`:
 
 - `bin/Verweave/Verweave.dll`
-- `bin/Verweave/Verweave.pdb`
 - `bin/Verweave/manifest.json`
+- `bin/Verweave/Verweave.pdb` (optional; only needed to read crash addresses)
 
 The log is `<instance>/mods/Verweave/logs/verweave.log`.
 
-### Moving from Noboundaries
+## Contributing
 
-Delete the old `mods/Noboundaries/` folder. Copy `config/config.json` into `mods/Verweave/config/` first if you changed it. While `mods/Noboundaries/Noboundaries.dll` exists, Verweave logs an error and stays off, because both mods would hook the same functions.
+Bug reports and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately from the repository's Security tab.
 
 ## Third-party components
 
