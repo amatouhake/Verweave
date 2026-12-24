@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Verweave</title>
+  <rect width="1024" height="1024" fill="#FEFCF5"/>
+  <g transform="rotate(45 512 512)">
+    <path fill="#262039" d="M322 200A70 70 0 0 1 462 200V532H322Z M322 732H462V824A70 70 0 0 1 322 824Z M562 200A70 70 0 0 1 702 200V292H562Z M562 492H702V824A70 70 0 0 1 562 824Z"/>
+    <path fill="#3AA6A0" d="M200 462A70 70 0 0 1 200 322H292V462Z M492 462V322H824A70 70 0 0 1 824 462Z M200 702A70 70 0 0 1 200 562H532V702Z M732 702V562H824A70 70 0 0 1 824 702Z"/>
+  </g>
+</svg>

@@ -3,6 +3,7 @@ name: Build and test
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -47,6 +48,15 @@ jobs:
         run: xmake run VerweaveTests
       - name: Ensure dependency lock was preserved
         run: git diff --exit-code -- xmake-requires.lock
+      - name: Check versions and build the release files
+        run: ./scripts/New-ReleaseArchive.ps1 -Side client
+      - name: Upload release files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-client-${{ github.sha }}
+          path: bin/release/
+          if-no-files-found: error
+          retention-days: 14
       - name: Write the DLL hash to the summary
         run: |
           $hash = (Get-FileHash bin/Verweave/Verweave.dll -Algorithm SHA256).Hash
@@ -90,6 +100,16 @@ jobs:
         run: xmake build -P . -y Verweave
       - name: Ensure dependency lock was preserved
         run: git diff --exit-code -- xmake-requires.lock
+      - name: Check versions and build the release files
+        working-directory: .
+        run: ./scripts/New-ReleaseArchive.ps1 -Side server
+      - name: Upload release files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-server-${{ github.sha }}
+          path: bin/release/
+          if-no-files-found: error
+          retention-days: 14
       - name: Write the DLL hash to the summary
         run: |
           $hash = (Get-FileHash bin/Verweave/Verweave.dll -Algorithm SHA256).Hash
@@ -101,3 +121,49 @@ jobs:
           path: server/bin/Verweave/
           if-no-files-found: error
           retention-days: 14
+
+  # A tag leaves a draft release with the files this run built from it. Publishing stays a manual
+  # step. Only this job may write, and it runs no build code.
+  draft-release:
+    needs: [windows-client, windows-server]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: assets
+      - name: Create or update the draft release
+        run: |
+          set -euo pipefail
+          files=(assets/*.mcmod assets/*.zip)
+          [ "${#files[@]}" -eq 4 ] || { echo "Expected 4 release files, found ${#files[@]}"; exit 1; }
+          {
+            echo "SHA-256, built from $GITHUB_SHA:"
+            echo '```'
+            (cd assets && sha256sum -- *.mcmod *.zip)
+            echo '```'
+          } > sums.md
+          cat sums.md >> "$GITHUB_STEP_SUMMARY"
+          { cat "docs/releases/$TAG.md"; echo; cat sums.md; } > notes.md
+          prerelease=()
+          case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            [ "$draft" = true ] || { echo "$TAG is already published; its files are not replaced."; exit 1; }
+            gh release upload "$TAG" "${files[@]}" --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" "${files[@]}" --draft --verify-tag "${prerelease[@]}" \
+              --title "Verweave ${TAG#v}" --notes-file notes.md
+          fi

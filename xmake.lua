@@ -2,7 +2,7 @@ add_rules("mode.debug", "mode.release")
 set_license("LGPL-3.0-only")
 set_policy("package.requires_lock", true)
 
-local verweaveVersion = "0.1.0"
+local verweaveVersion = "0.1.0-beta.1"
 
 add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")
 

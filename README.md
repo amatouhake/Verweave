@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon/verweave-icon.svg" alt="Verweave icon" width="120">
+</p>
+
 # Verweave
 
 Verweave is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
@@ -17,7 +21,7 @@ The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a
 
 ## Status
 
-Experimental, with no release yet. Everything below was checked with a 1.26.60 client, in short sessions:
+Experimental; releases are pre-releases for now, the client mod as a beta and the dedicated server mod as a prototype. Everything below was checked with a 1.26.60 client, in short sessions:
 
 - Joining 1.26.70 and 1.26.71 servers on the same PC, and one public 1.26.70 server across the Internet
 - Joining a friend's 1.26.70 world from the friend list
@@ -39,9 +43,15 @@ Known limits:
 
 ## Install
 
-You need Windows x64, Minecraft 1.26.60 and LeviLamina Client 26.60.4 or later in the 26.60 series.
+You need Windows x64, Minecraft 1.26.60 and LeviLamina Client 26.60.8 or later in the 26.60 series. It was tested with 26.60.14.
 
-There is no release yet, so [build it](#build) and copy the files as described in [Deployment](#deployment). Every push to `main` also leaves a development build on the [Actions](https://github.com/amatouhake/Verweave/actions) page for 14 days; downloading it needs a GitHub account.
+1. Download `Verweave-<version>-client-windows-x64.mcmod` from the [Releases](https://github.com/amatouhake/Verweave/releases) page. The `.pdb.zip` files are only needed to read crash addresses.
+2. Close the game.
+3. Import the file on the mods page of LeviLauncher.
+
+A `.mcmod` file is a ZIP, so you can also rename it to `.zip` and extract its contents into `<LeviLauncher instance>/mods/Verweave/`.
+
+To update, do the same with the new file. Importing over an installed version can remove `config/`, so keep a copy of `config.json` if you changed it; extracting by hand leaves it alone. For the dedicated server, see [below](#dedicated-server-prototype).
 
 To uninstall, close the game and delete `<instance>/mods/Verweave/`. This also deletes your settings and logs.
 
@@ -97,6 +107,7 @@ Long sessions, several guests at once and invites have not been tested.
 - A client announces its protocol in its first packet and the server knows its own, so there is no protocol to set. Clients on the server's own version are left alone.
 - The server mod reads the same `config.json`, in the server's `mods/Verweave/config/`. `mode` is `"auto"` or `"off"`; `"manual"` is treated as `"auto"`, and `target_protocol` is not used.
 - The server still advertises its own version.
+- To install it, stop the server, rename `Verweave-<version>-server-windows-x64.mcmod` to `.zip` and extract its contents into the server's `mods/Verweave/`.
 
 ## Build
 
@@ -128,11 +139,13 @@ xmake build -P . Verweave
 
 Its files are written to `server/bin/Verweave/`. Copy that folder into the server's `mods/` directory.
 
-GitHub Actions runs the same builds and the tests on every push to `main` and on pull requests (`.github/workflows/build.yml`), and keeps the built client and server mods as artifacts.
+GitHub Actions runs the same builds and the tests on every push to `main` and on pull requests (`.github/workflows/build.yml`), and keeps the built client and server mods as artifacts for 14 days.
+
+To release, set the version in `xmake.lua`, `server/xmake.lua` and `lip.toml`, write `docs/releases/v<version>.md`, try the CI build of that commit in game, and push the tag `v<version>`. CI builds the tag and leaves a draft release with the client and server files; publishing it is a manual step.
 
 ## Deployment
 
-Copy these files into `<LeviLauncher instance>/mods/Verweave/`:
+To try your own build, copy these files into `<LeviLauncher instance>/mods/Verweave/`:
 
 - `bin/Verweave/Verweave.dll`
 - `bin/Verweave/manifest.json`
