@@ -350,4 +350,13 @@ Not covered:
 - Several guests at once, long sessions and joining through an invite
 - Friends on 26.60 while the setting is on, with or without Verweave
 - `ll disable Verweave` while a friend is in the world
-- The dedicated server mod in game. Its hooks moved to `src/network` in this change, and since then it has only been built.
+
+### The dedicated server mod after its hooks moved
+
+Result: **passed for one player at a time**, with the server build of the same commit. SHA-256: `ADCA45A757AD4273C407F9E4F58B77E1751C1AB76A7F27611936F0B7DDB05CBE`. The server mod's hooks moved to `src/network` in this change, so it was checked again on the 1.26.60.6 server of the earlier server test, joined by address.
+
+- A 26.70 client without mods joined and was bridged 2259 to 2225. The player reported no problem with moving, placing and breaking blocks, and chat.
+- `ll disable Verweave` disconnected that player at once, with the explanation in Japanese, the game's language. After `ll enable Verweave` the same client joined again and was bridged.
+- A 26.60 client joined with Verweave and then without it, and the player reported no problem with either. The log says both connections passed through unchanged.
+- The log has no warning, error or dropped packet.
+- Not covered: several players at once, and the English and Chinese explanations.
