@@ -45,11 +45,13 @@ Known limits:
 
 You need Windows x64, Minecraft 1.26.60 and LeviLamina Client 26.60.8 or later in the 26.60 series. It was tested with 26.60.14.
 
-1. Download `Verweave-<version>-client-windows-x64.zip` from the [Releases](https://github.com/amatouhake/Verweave/releases) page. The `.pdb.zip` files are only needed to read crash addresses.
+1. Download `Verweave-<version>-client-windows-x64.mcmod` from the [Releases](https://github.com/amatouhake/Verweave/releases) page. The `.pdb.zip` files are only needed to read crash addresses.
 2. Close the game.
-3. Put the `Verweave` folder from the ZIP into `<LeviLauncher instance>/mods/`.
+3. Import the file on the mods page of LeviLauncher.
 
-To update, do the same and replace the files; `config/` and `logs/` are not in the ZIP and stay. For the dedicated server, see [below](#dedicated-server-prototype).
+A `.mcmod` file is a ZIP, so you can also rename it to `.zip` and extract its contents into `<LeviLauncher instance>/mods/Verweave/`.
+
+To update, do the same with the new file. Importing over an installed version can remove `config/`, so keep a copy of `config.json` if you changed it; extracting by hand leaves it alone. For the dedicated server, see [below](#dedicated-server-prototype).
 
 To uninstall, close the game and delete `<instance>/mods/Verweave/`. This also deletes your settings and logs.
 
@@ -105,7 +107,7 @@ Long sessions, several guests at once and invites have not been tested.
 - A client announces its protocol in its first packet and the server knows its own, so there is no protocol to set. Clients on the server's own version are left alone.
 - The server mod reads the same `config.json`, in the server's `mods/Verweave/config/`. `mode` is `"auto"` or `"off"`; `"manual"` is treated as `"auto"`, and `target_protocol` is not used.
 - The server still advertises its own version.
-- To install it, stop the server and put the `Verweave` folder from `Verweave-<version>-server-windows-x64.zip` into the server's `mods/`.
+- To install it, stop the server, rename `Verweave-<version>-server-windows-x64.mcmod` to `.zip` and extract its contents into the server's `mods/Verweave/`.
 
 ## Build
 

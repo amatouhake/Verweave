@@ -147,12 +147,12 @@ jobs:
       - name: Create or update the draft release
         run: |
           set -euo pipefail
-          files=(assets/*.zip)
+          files=(assets/*.mcmod assets/*.zip)
           [ "${#files[@]}" -eq 4 ] || { echo "Expected 4 release files, found ${#files[@]}"; exit 1; }
           {
             echo "SHA-256, built from $GITHUB_SHA:"
             echo '```'
-            (cd assets && sha256sum -- *.zip)
+            (cd assets && sha256sum -- *.mcmod *.zip)
             echo '```'
           } > sums.md
           cat sums.md >> "$GITHUB_STEP_SUMMARY"

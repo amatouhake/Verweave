@@ -1,5 +1,5 @@
-# Builds the release assets of one side from its built package folder: the ZIP people install and,
-# beside it, the symbols. CI runs it on every build, so a version or layout mistake shows before the tag.
+# Builds the release assets of one side from its built package folder: the .mcmod people install (a ZIP
+# with manifest.json at its root, lip.toml(5)) and, beside it, the symbols. CI runs it on every build, so a version or layout mistake shows before the tag.
 param(
     [Parameter(Mandatory)][ValidateSet('client', 'server')][string]$Side,
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '../bin/release')
@@ -50,11 +50,11 @@ $files = [ordered]@{}
 foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse | Sort-Object FullName) {
     $relative = [IO.Path]::GetRelativePath($package, $file.FullName).Replace('\', '/')
     if ($relative -match '^(config|logs)/') { throw "Settings and logs must not be released: $relative" }
-    if ($file.Extension -ine '.pdb') { $files["Verweave/$relative"] = $file.FullName }
+    if ($file.Extension -ine '.pdb') { $files[$relative] = $file.FullName }
 }
 foreach ($required in 'Verweave.dll', 'manifest.json', 'COPYING', 'COPYING.LESSER', 'THIRD_PARTY_NOTICES.md',
     'licenses/endweave-APACHE-2.0.txt') {
-    if (-not $files.Contains("Verweave/$required")) { throw "The package has no $required." }
+    if (-not $files.Contains($required)) { throw "The package has no $required." }
 }
 $pdb = Join-Path $package 'Verweave.pdb'
 Assert-PdbMatchesDll ([IO.File]::ReadAllBytes((Join-Path $package 'Verweave.dll'))) $pdb "$Side symbols"
@@ -62,6 +62,6 @@ Assert-PdbMatchesDll ([IO.File]::ReadAllBytes((Join-Path $package 'Verweave.dll'
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $output = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $name = "Verweave-$version-$Side-windows-x64"
-New-Zip (Join-Path $output "$name.zip") $files
+New-Zip (Join-Path $output "$name.mcmod") $files
 New-Zip (Join-Path $output "$name.pdb.zip") ([ordered]@{ 'Verweave.pdb' = $pdb })
-"$name.zip: $($files.Count) files"
+"$name.mcmod: $($files.Count) files"
