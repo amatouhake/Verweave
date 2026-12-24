@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon/verweave-icon.svg" alt="Verweave icon" width="120">
+</p>
+
 # Verweave
 
 Verweave is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
