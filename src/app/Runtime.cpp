@@ -150,7 +150,7 @@ bool Runtime::enable() {
     return true;
 }
 
-// Trial: friends on 26.70 join a world opened in this game.
+// Lets friends on 26.70 join a world opened in this game.
 void Runtime::startHosting() {
     if (!activeConfig.shareWorldAs2670) return;
     auto& logger = mod.getLogger();
