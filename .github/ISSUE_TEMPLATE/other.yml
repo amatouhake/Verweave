@@ -1,0 +1,12 @@
+name: Question or other
+description: Questions, "it works on this version" reports, anything else.
+body:
+  - type: textarea
+    id: message
+    attributes:
+      label: Message
+      description: >-
+        Reports that Verweave works (or not) with a particular pair of versions
+        are welcome. Leave out server addresses and other players' names.
+    validations:
+      required: true

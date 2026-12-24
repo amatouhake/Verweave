@@ -1,0 +1,78 @@
+name: Bug
+description: Something in Verweave does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: If the game showed a message, include its exact text or a screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the game and join ...
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: side
+    attributes:
+      label: Which Verweave
+      options:
+        - Client mod
+        - Dedicated server mod (prototype)
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: How you joined
+      options:
+        - Server added by address
+        - Friend's world
+        - Other, or not about joining
+    validations:
+      required: true
+  - type: input
+    id: own
+    attributes:
+      label: Minecraft version of the client
+    validations:
+      required: true
+  - type: input
+    id: other
+    attributes:
+      label: Minecraft version of the server or the friend's world
+      description: Leave out the server's address unless its owner is fine with it being public.
+    validations:
+      required: true
+  - type: input
+    id: levilamina
+    attributes:
+      label: LeviLamina version
+    validations:
+      required: true
+  - type: input
+    id: verweave
+    attributes:
+      label: Verweave version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Settings and other mods
+      description: Your `mods/Verweave/config/config.json`, and which other mods are installed.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        `mods/Verweave/logs/verweave.log`. Look through it before pasting: it
+        contains the addresses of servers you joined, and an error line may
+        contain a file path with your Windows user name.
+      render: text
