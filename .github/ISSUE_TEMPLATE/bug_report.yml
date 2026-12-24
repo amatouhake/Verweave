@@ -24,7 +24,7 @@ body:
       label: Which Verweave
       options:
         - Client mod
-        - Dedicated server mod (prototype)
+        - Dedicated server mod
     validations:
       required: true
   - type: dropdown

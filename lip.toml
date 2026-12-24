@@ -8,7 +8,7 @@ description = "Client-side protocol translation for joining selected newer Bedro
 tags = ["platform:levilamina", "type:mod", "utility"]
 logo = "https://raw.githubusercontent.com/amatouhake/Verweave/main/assets/icon/verweave-icon-512.png"
 
-# Client only: the dedicated server mod is a prototype, installed by hand from the release.
+# Client only: the dedicated server mod is installed by hand from the release.
 # LeviLamina up to 26.60.7 keeps its client build in another variant, so the range starts after it.
 
 [[variants.""]]
