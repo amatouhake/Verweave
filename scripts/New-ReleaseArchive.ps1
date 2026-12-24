@@ -1,5 +1,7 @@
-# Builds the release assets of one side from its built package folder: the .mcmod people install (a ZIP
-# with manifest.json at its root, lip.toml(5)) and, beside it, the symbols. CI runs it on every build, so a version or layout mistake shows before the tag.
+# Builds the release assets of one side from its built package folder: the file people install and, beside it,
+# the symbols. The client's is a .mcmod for LeviLauncher (a ZIP with manifest.json at its root, lip.toml(5)). The
+# server's is a plain ZIP holding a Verweave folder, to extract into the server's mods folder.
+# CI runs it on every build, so a version or layout mistake shows before the tag.
 param(
     [Parameter(Mandatory)][ValidateSet('client', 'server')][string]$Side,
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '../bin/release')
@@ -62,6 +64,13 @@ Assert-PdbMatchesDll ([IO.File]::ReadAllBytes((Join-Path $package 'Verweave.dll'
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $output = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $name = "Verweave-$version-$Side-windows-x64"
-New-Zip (Join-Path $output "$name.mcmod") $files
+$install = "$name.mcmod"
+if ($Side -eq 'server') {
+    $install = "$name.zip"
+    $inFolder = [ordered]@{}
+    foreach ($file in $files.Keys) { $inFolder["Verweave/$file"] = $files[$file] }
+    $files = $inFolder
+}
+New-Zip (Join-Path $output $install) $files
 New-Zip (Join-Path $output "$name.pdb.zip") ([ordered]@{ 'Verweave.pdb' = $pdb })
-"$name.mcmod: $($files.Count) files"
+"${install}: $($files.Count) files"

@@ -107,7 +107,7 @@ Long sessions, several guests at once and invites have not been tested.
 - A client announces its protocol in its first packet and the server knows its own, so there is no protocol to set. Clients on the server's own version are left alone.
 - The server mod reads the same `config.json`, in the server's `mods/Verweave/config/`. `mode` is `"auto"` or `"off"`; `"manual"` is treated as `"auto"`, and `target_protocol` is not used.
 - The server still advertises its own version.
-- To install it, stop the server, rename `Verweave-<version>-server-windows-x64.mcmod` to `.zip` and extract its contents into the server's `mods/Verweave/`.
+- To install it, stop the server and extract `Verweave-<version>-server-windows-x64.zip` into the server's `mods` folder, so that `mods/Verweave/manifest.json` exists. In `0.1.0-beta.1` this file ends in `.mcmod` and has no `Verweave` folder inside: rename it to `.zip` and extract its contents into `mods/Verweave/`.
 
 ## Build
 
