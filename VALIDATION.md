@@ -360,3 +360,21 @@ Result: **passed for one player at a time**, with the server build of the same c
 - A 26.60 client joined with Verweave and then without it, and the player reported no problem with either. The log says both connections passed through unchanged.
 - The log has no warning, error or dropped packet.
 - Not covered: several players at once, and the English and Chinese explanations.
+
+## 2026-12-24: the release files of 0.1.0-beta.1
+
+Result: **passed in short sessions**, for both mods. This is the build that CI made from `main` at `2576dc6` ([run 51586098739](https://github.com/amatouhake/Verweave/actions/runs/51586098739)); `main` has only had changes to text and comments since. The release itself is built again from its tag.
+
+- `Verweave-0.1.0-beta.1-client-windows-x64.mcmod` SHA-256: `2D93BFB7F9E1D51D9B13CF419B1774BB5865E299AC1BF7059EF87326A40AA028`, its `Verweave.dll`: `F04F7C60F82084D42CD439A7A71DD003E43503B6637FC647974D2CF9E73BA01B`
+- `Verweave-0.1.0-beta.1-server-windows-x64.mcmod` SHA-256: `155C36D2285AFD8AB05B4C36C24E4FE4DED385D2640A4532108FB5995191E58D`, its `Verweave.dll`: `8FFC2B6046F08B0B41DEF18A661491BF8B3A08A9C2605769EE1C405B726803D8`
+
+As the player reported, with what the logs show:
+
+- **Import:** the client's `.mcmod` file was imported in LeviLauncher over an older build. The installed DLL is the one in the file. The old settings and logs were gone, as the README warns, and the game started with the defaults (`"mode": "auto"`, `log_packets: false`).
+- **Client, 1.26.70 server:** the 1.26.60.05 client joined BDS 1.26.70.3 on the same PC by address twice, both bridged 2225 to 2259. Moving, blocks, chat and a chest worked, and so did opening a local world.
+- **Client, a friend's 1.26.70 world:** joined from the friend list and joined again, both bridged 2225 to 2259. Blocks, a chest, seeing the friend's chat and `/tell` both ways worked. This path had not been tried since its code was rearranged for letting 26.70 friends in. The friend and the world are not named here.
+- **Server:** a 26.70 client without mods joined BDS 1.26.60.6 with `online-mode=false` on the same PC twice, both bridged 2259 to 2225. Moving, blocks and chat worked.
+
+The logs have no warning or error. The server's log, with `log_packets: true`, has no dropped packet either; the client did not log packets.
+
+Not covered: long sessions, several players at once, `online-mode=true` with the server mod, and `share_world_as_26_70` with this build.
