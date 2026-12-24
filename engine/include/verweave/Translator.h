@@ -26,6 +26,8 @@ struct TranslationResult {
     Status status = Status::Error;
     std::string payload;
     std::string error;
+    // Set when the payload belongs to another packet than the one given.
+    std::optional<int> packetId;
 };
 
 class Translator {

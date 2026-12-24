@@ -4,6 +4,7 @@
 
 #include <bedrock/protocol/network.h>
 #include <bedrock/protocol/stream.hpp>
+#include <bedrock/protocol/text.h>
 
 #include <string>
 #include <string_view>
@@ -67,6 +68,22 @@ void testVersionBridge() {
     auto incomingFrame = network::parsePacketFrame(incoming);
     check(incomingFrame && incomingFrame->payload == networkSettings2225(),
           "clientbound translation preserves the header and rewrites the payload");
+
+    // Signed chat reaches an old client as another packet, so the id in the header changes too.
+    bedrock::protocol::ChatPacket chat;
+    chat.signed_chat.author_name   = "Alex";
+    chat.signed_chat.redacted_text = "hello";
+    std::string chatData = network::varUInt32(network::packetHeaderValue(361, 1, 2)) + *bedrock::protocol::encode_<2259>(chat);
+    check(network::processIncoming(&peer, chatData).kind == network::IncomingResult::Kind::Replace, "signed chat is translated");
+    auto const chatFrame = network::parsePacketFrame(chatData);
+    check(chatFrame && chatFrame->packetId == 9, "signed chat arrives with the id of a Text packet");
+    check(chatFrame && chatFrame->senderSubClientId == 1 && chatFrame->targetSubClientId == 2,
+          "changing the packet id keeps the split-screen ids");
+    if (chatFrame) {
+        bedrock::protocol::BinaryReader reader{chatFrame->payload};
+        auto const text = bedrock::protocol::Serializer<bedrock::protocol::TextPacket_<2225>, 2225>::deserialize(reader);
+        check(text.has_value(), "the translated chat frame holds a readable text packet");
+    }
     network::stop();
 
     int passthroughPeer = 0;

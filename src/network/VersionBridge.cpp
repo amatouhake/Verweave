@@ -274,7 +274,8 @@ OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view 
 
     logPacketOnce(*session, frame->packetId, false, "translated");
     result.kind = OutgoingResult::Kind::Replace;
-    result.data = replaceFramePayload(data, *frame, translated.payload);
+    result.data = translated.packetId ? replaceFramePacket(*frame, *translated.packetId, translated.payload)
+                                      : replaceFramePayload(data, *frame, translated.payload);
     return result;
 }
 
@@ -320,7 +321,8 @@ IncomingResult Bridge::processIncomingUnsafe(void const* peer, std::string& data
     }
 
     logPacketOnce(*session, frame->packetId, true, "translated");
-    data = replaceFramePayload(data, *frame, translated.payload);
+    data = translated.packetId ? replaceFramePacket(*frame, *translated.packetId, translated.payload)
+                               : replaceFramePayload(data, *frame, translated.payload);
     result.kind = IncomingResult::Kind::Replace;
     return result;
 }
