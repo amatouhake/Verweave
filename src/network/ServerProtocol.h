@@ -22,6 +22,13 @@ struct JoinTarget {
 // Prefers an explicit URL (http[s]://host[:port]) when the entry has one, otherwise ip and port.
 std::optional<JoinTarget> resolveJoinTarget(std::string_view ip, std::string_view url, int port);
 
+// A server joined by name may answer only over HTTPS on the default port of that name, for example
+// behind a web proxy. Empty when the player gave a URL, an IP address or a name without a dot.
+std::optional<JoinTarget> resolveNameTarget(std::string_view url);
+
+// The host as it goes into a URL: an IPv6 address needs brackets.
+std::string urlHost(std::string_view host);
+
 // The "protocol" field of a /v1/join answer, e.g. {"protocol":2259,"version":"1.26.70",...}.
 std::optional<std::int32_t> parseJoinStatusProtocol(std::string_view body);
 
@@ -40,10 +47,16 @@ public:
     std::optional<unsigned> beginFor(JoinTarget const& target, std::chrono::milliseconds reuse = std::chrono::seconds(1));
     // Records the answer of probe `probe`; ignored when a newer probe has started.
     void finish(unsigned probe, std::optional<std::int32_t> protocol);
+    // Says that a second place is asked too for probe `probe`, and records what it answered. Its answer
+    // counts only when the probe itself has none: at once if that failed, else after `fallbackAfter`.
+    void expectFallback(unsigned probe);
+    void finishFallback(unsigned probe, std::optional<std::int32_t> protocol);
     // The protocol of the latest probe, waiting up to `wait` for it to finish. Each probe is taken
     // once, by the first connection after it, even when it gives nothing. Empty when no probe is
     // waiting, it started more than `maxAge` ago, it failed, or it did not finish in time.
     std::optional<std::int32_t> take(std::chrono::milliseconds wait, std::chrono::seconds maxAge = std::chrono::seconds(10));
+
+    static constexpr std::chrono::milliseconds fallbackAfter{1000};
 
 private:
     unsigned beginLocked();
@@ -53,7 +66,9 @@ private:
     unsigned latest = 0;
     bool running = false;
     bool finished = false;
+    bool fallbackPending = false;
     std::optional<std::int32_t> protocol;
+    std::optional<std::int32_t> fallback;
     std::optional<JoinTarget> latestTarget;
     Clock::time_point startedAt{};
 };

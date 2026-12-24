@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <charconv>
 
 namespace verweave::network {
@@ -18,7 +19,8 @@ std::optional<JoinTarget> resolveJoinTarget(std::string_view ip, std::string_vie
     if (!rest.empty()) {
         if (auto const slash = rest.find('/'); slash != std::string_view::npos) rest = rest.substr(0, slash);
         auto const colon = rest.rfind(':');
-        if (colon != std::string_view::npos && rest.find(']') == std::string_view::npos) {
+        auto const bracket = rest.rfind(']');
+        if (colon != std::string_view::npos && (bracket == std::string_view::npos || colon > bracket)) {
             target.host = std::string(rest.substr(0, colon));
             auto const digits = rest.substr(colon + 1);
             int parsed = 0;
@@ -35,6 +37,24 @@ std::optional<JoinTarget> resolveJoinTarget(std::string_view ip, std::string_vie
     }
     if (target.host.empty() || target.port <= 0 || target.port > 65535) return std::nullopt;
     return target;
+}
+
+std::optional<JoinTarget> resolveNameTarget(std::string_view url) {
+    bool dot = false;
+    bool letter = false;
+    for (char const c : url) {
+        bool const isLetter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        if (!isLetter && !(c >= '0' && c <= '9') && c != '-' && c != '.') return std::nullopt;
+        letter |= isLetter;
+        dot |= c == '.';
+    }
+    if (!dot || !letter) return std::nullopt;
+    return JoinTarget{std::string(url), 443, true};
+}
+
+std::string urlHost(std::string_view host) {
+    if (host.find(':') == std::string_view::npos || host.starts_with('[')) return std::string(host);
+    return "[" + std::string(host) + "]";
 }
 
 std::optional<std::int32_t> parseJoinStatusProtocol(std::string_view body) {
@@ -66,6 +86,8 @@ unsigned ServerProtocolSlot::beginLocked() {
     running = true;
     finished = false;
     protocol.reset();
+    fallback.reset();
+    fallbackPending = false;
     latestTarget.reset();
     startedAt = Clock::now();
     return latest;
@@ -81,6 +103,21 @@ void ServerProtocolSlot::finish(unsigned probe, std::optional<std::int32_t> resu
     changed.notify_all();
 }
 
+void ServerProtocolSlot::expectFallback(unsigned probe) {
+    std::lock_guard lock(mutex);
+    if (probe == latest) fallbackPending = true;
+}
+
+void ServerProtocolSlot::finishFallback(unsigned probe, std::optional<std::int32_t> result) {
+    {
+        std::lock_guard lock(mutex);
+        if (probe != latest) return;
+        fallbackPending = false;
+        fallback = result;
+    }
+    changed.notify_all();
+}
+
 std::optional<std::int32_t> ServerProtocolSlot::take(std::chrono::milliseconds wait, std::chrono::seconds maxAge) {
     std::unique_lock lock(mutex);
     if (!running) return std::nullopt;
@@ -88,9 +125,16 @@ std::optional<std::int32_t> ServerProtocolSlot::take(std::chrono::milliseconds w
     // or a probe whose join was cancelled long ago, must not decide a later connection.
     running = false;
     if (Clock::now() - startedAt > maxAge) return std::nullopt;
-    changed.wait_for(lock, wait, [this] { return finished; });
-    if (!finished) return std::nullopt;
-    return protocol;
+    auto const deadline = Clock::now() + wait;
+    auto const fallbackAt = (std::min)(deadline, startedAt + fallbackAfter);
+    auto const number = latest;
+    auto const settled = [&] { return latest != number || (finished && (protocol || !fallbackPending)); };
+    // The server's own answer counts first; give it time before using the other one.
+    if (!changed.wait_until(lock, fallbackAt, settled)) {
+        changed.wait_until(lock, deadline, [&] { return settled() || fallback; });
+    }
+    if (latest != number) return std::nullopt; // another join started meanwhile
+    return protocol ? protocol : fallback;
 }
 
 } // namespace verweave::network

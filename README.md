@@ -46,7 +46,7 @@ After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
 ```
 
 - `mode`:
-  - `"auto"` (default): when you join a server by address, Verweave asks it for its protocol (`GET /v1/join` on the server's port, the request the game itself makes for NetherNet servers) and waits up to 1.5 seconds for the answer at the connection's first packet. A server on your own version, an unsupported version, or one that does not answer is left alone, and the log says why.
+  - `"auto"` (default): when you join a server by address, Verweave asks it for its protocol (`GET /v1/join` on the server's port, the request the game itself makes for NetherNet servers) and, for a server added by name, also `https://<name>/v1/join`, because some servers answer only there. The server's own port counts first. Verweave waits up to 1.5 seconds for the answer at the connection's first packet. A server on your own version, an unsupported version, or one that does not answer is left alone, and the log says why.
   - `"manual"`: every remote connection is translated to `target_protocol`, including servers still on the client's own version. Use it when auto mode cannot find a server's protocol.
   - `"off"`: every packet passes through unchanged.
 - `target_protocol`: the exact protocol the server expects in manual mode; auto mode ignores it. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.

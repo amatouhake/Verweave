@@ -276,3 +276,20 @@ Result: **passed once**, with the build merged as `cbacc9b`. SHA-256: `2D204B4B8
 - The server log has the translated `disconnect (5)`, `Disconnected 1 client(s) on another version`, and then the player's disconnect. The server kept running with no players left.
 - `ll enable Verweave` about two minutes later, without restarting the server, let the same player join again. The log has a new `Bridging protocol` line and no translation error in the 17 seconds until the player left.
 - Not covered: a player on the server's own version staying connected, and several players at once.
+
+## 2026-12-24: a public server across the Internet
+
+Result: **joined in manual mode, and in auto mode after a fix**, both for a short stay. Before the fix, auto mode could not find the protocol and the client was told to update. The server is not named here.
+
+Build under test, before the fix: the friend-join trial (`diag/friend-join`), which translates like `main`. DLL SHA-256 starts with `D5F6DA780DF8`. Client: 1.26.60.05, protocol 2225. The server reports 1.26.70, protocol 2259, and was added by name on port 19132.
+
+- `"mode": "manual"` with `target_protocol` 2259: the connection was bridged 2225 to 2259 and the player reported getting in. The log has no translation error or dropped packet in the 24 seconds until the player left. The player left on their own, although the server reported it as reason 55 (`Kicked`) with no message.
+- A 26.60 client without Verweave could not join the same server, so the server does not appear to accept that version by itself.
+- `"mode": "auto"`: refused with "Game update required", for two reasons. The game had resolved the name to an IPv6 address, which the probe did not put in brackets, so the request failed before it was sent. The server also does not answer `/v1/join` on its own port over IPv4 or IPv6, only on `https://<name>/v1/join`.
+
+The fix: IPv6 addresses get brackets, and a server added by name is also asked over HTTPS. Tested with the client build of `fix/auto-mode-hostname`. SHA-256: `3AF043D69D13C7F627C0A72B2F4C62DCC9141FDBAB5942500ADD836AB4E76787`.
+
+- `"mode": "auto"`: the player joined the same server. The HTTPS address reported protocol 2259 in 129 ms, and the connection was bridged 2225 to 2259 about a second later. The server's own port still did not answer.
+- The log had no translation error or dropped packet when it was read, under a minute after joining.
+
+Not covered: a longer stay, what was done in the world, and a server whose own port and HTTPS address report different protocols, which only the unit tests cover.
