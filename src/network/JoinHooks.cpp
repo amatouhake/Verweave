@@ -60,7 +60,7 @@ void probe(::Social::GameConnectionInfo const& connection) noexcept {
         }
         auto const started = slot.beginFor(*target);
         if (!started) return;
-        if (auto const named = resolveNameTarget(url); named && *named != *target) {
+        if (auto const named = resolveNameTarget(url, connection.mPort); named && *named != *target) {
             slot.expectFallback(*started);
             std::thread([target = *named, number = *started] {
                 std::optional<std::int32_t> protocol;

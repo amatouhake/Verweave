@@ -31,11 +31,12 @@ void testServerProtocol() {
     check(urlHost("[2001:db8::1]") == "[2001:db8::1]", "brackets are not doubled");
     check(urlHost("play.example.com") == "play.example.com" && urlHost("127.0.0.1") == "127.0.0.1", "other hosts are unchanged");
 
-    auto named = resolveNameTarget("play.example.com");
+    auto named = resolveNameTarget("play.example.com", 19132);
     check(named && named->https && named->host == "play.example.com" && named->port == 443, "a name is also asked over HTTPS");
-    check(!resolveNameTarget("192.0.2.1") && !resolveNameTarget("2001:db8::1"), "an IP address is not");
-    check(!resolveNameTarget("localhost") && !resolveNameTarget(""), "nor a name without a dot");
-    check(!resolveNameTarget("http://play.example.com") && !resolveNameTarget("play.example.com:8443"), "nor a URL or a name with a port");
+    check(!resolveNameTarget("192.0.2.1", 19132) && !resolveNameTarget("2001:db8::1", 19132), "an IP address is not");
+    check(!resolveNameTarget("play.example.com", 19170), "nor is a name with another port, which may be another server");
+    check(!resolveNameTarget("localhost", 19132) && !resolveNameTarget("", 19132), "nor a name without a dot");
+    check(!resolveNameTarget("http://play.example.com", 19132) && !resolveNameTarget("play.example.com:8443", 19132), "nor a URL or a name with a port");
 
     check(parseJoinStatusProtocol(R"({"name":"lab","protocol":2259,"version":"1.26.70"})") == std::optional<std::int32_t>{2259},
           "a /v1/join answer gives its protocol");

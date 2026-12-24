@@ -23,8 +23,10 @@ struct JoinTarget {
 std::optional<JoinTarget> resolveJoinTarget(std::string_view ip, std::string_view url, int port);
 
 // A server joined by name may answer only over HTTPS on the default port of that name, for example
-// behind a web proxy. Empty when the player gave a URL, an IP address or a name without a dot.
-std::optional<JoinTarget> resolveNameTarget(std::string_view url);
+// behind a web proxy. That answer does not say which game port it is for, so it is only asked for
+// the default port; another port may be a different server on the same name. Empty for any other
+// port, and when the player gave a URL, an IP address or a name without a dot.
+std::optional<JoinTarget> resolveNameTarget(std::string_view url, int port);
 
 // The host as it goes into a URL: an IPv6 address needs brackets.
 std::string urlHost(std::string_view host);

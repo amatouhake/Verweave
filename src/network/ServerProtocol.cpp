@@ -6,6 +6,11 @@
 #include <charconv>
 
 namespace verweave::network {
+namespace {
+
+constexpr int defaultGamePort = 19132;
+
+} // namespace
 
 std::optional<JoinTarget> resolveJoinTarget(std::string_view ip, std::string_view url, int port) {
     JoinTarget target;
@@ -39,7 +44,8 @@ std::optional<JoinTarget> resolveJoinTarget(std::string_view ip, std::string_vie
     return target;
 }
 
-std::optional<JoinTarget> resolveNameTarget(std::string_view url) {
+std::optional<JoinTarget> resolveNameTarget(std::string_view url, int port) {
+    if (port != defaultGamePort) return std::nullopt;
     bool dot = false;
     bool letter = false;
     for (char const c : url) {

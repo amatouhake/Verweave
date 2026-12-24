@@ -292,4 +292,6 @@ The fix: IPv6 addresses get brackets, and a server added by name is also asked o
 - `"mode": "auto"`: the player joined the same server. The HTTPS address reported protocol 2259 in 129 ms, and the connection was bridged 2225 to 2259 about a second later. The server's own port still did not answer.
 - The log had no translation error or dropped packet when it was read, under a minute after joining.
 
+Changed after this test: the HTTPS address is asked only for servers on port 19132, as this one is, because its answer does not say which port it is for.
+
 Not covered: a longer stay, what was done in the world, and a server whose own port and HTTPS address report different protocols, which only the unit tests cover.
