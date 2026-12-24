@@ -1,5 +1,6 @@
 #include "app/Runtime.h"
 
+#include "network/FriendWorldHooks.h"
 #include "network/JoinHooks.h"
 #include "network/NetworkHooks.h"
 #include "network/VersionBridge.h"
@@ -104,7 +105,11 @@ bool Runtime::enable() {
             joinHooksInstalled = true;
             if (!joinError.empty()) mod.getLogger().warn("Some join hooks are not active: {}", joinError);
             // The first packet of a connection waits at most this long for the server's answer.
-            serverProtocol = [] { return network::takeJoinedServerProtocol(std::chrono::milliseconds(1500)); };
+            serverProtocol = []() -> std::optional<network::JoinedServer> {
+                if (auto const world = network::currentFriendWorldProtocol()) return network::JoinedServer{*world, true};
+                if (auto const server = network::takeJoinedServerProtocol(std::chrono::milliseconds(1500))) return *server;
+                return std::nullopt;
+            };
         } else {
             mod.getLogger().warn(
                 "Auto mode cannot ask servers for their protocol ({}), so connections pass through unchanged. "
@@ -113,7 +118,7 @@ bool Runtime::enable() {
             );
         }
     }
-    network::start(activeConfig, std::move(log), std::move(serverProtocol));
+    network::start(activeConfig, std::move(log), serverProtocol);
 
     std::string error;
     if (!network::installNetworkHooks(error)) {
@@ -123,6 +128,16 @@ bool Runtime::enable() {
         return false;
     }
     hooksInstalled = true;
+
+    if (serverProtocol) {
+        std::string friendError;
+        if (!network::installFriendWorldHooks(friendError)) {
+            mod.getLogger().warn(
+                "Friends' worlds on another version cannot be joined: {}. Everything else works as usual.",
+                friendError
+            );
+        }
+    }
 
     auto supported = engine::supportedProtocolVersions();
     std::string versions;
@@ -143,6 +158,10 @@ bool Runtime::enable() {
 }
 
 bool Runtime::disable() {
+    // First, so that no world is shown as joinable once the bridge is gone.
+    if (!network::uninstallFriendWorldHooks()) {
+        mod.getLogger().error("Verweave could not remove one or more friend world hooks");
+    }
     network::stop();
     if (joinHooksInstalled) {
         if (network::uninstallJoinHooks()) joinHooksInstalled = false;

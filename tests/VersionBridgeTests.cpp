@@ -211,6 +211,43 @@ void testVersionBridge() {
     check(noSource.processOutgoing(&autoPeer, handshakeFrame(2225)).kind == network::OutgoingResult::Kind::Pass,
           "auto mode without a protocol source passes through");
 
+    // A player's world on 26.70 drops chat that is not signed, so the player is told once.
+    auto const typedFrame = [](bedrock::protocol::TextPacketType type) {
+        using Text = bedrock::protocol::TextPacket_<2225>;
+        Text text;
+        if (type == bedrock::protocol::TextPacketType::Chat) {
+            text.body = Text::AuthorAndMessage{.type = type, .author = "Alex", .message = "hello"};
+        } else {
+            text.body = Text::MessageOnly{.type = type, .message = "hello"};
+        }
+        return network::makePacketFrame(9, *bedrock::protocol::encode_<2225>(text));
+    };
+    auto const typed = typedFrame(bedrock::protocol::TextPacketType::Chat);
+    network::Bridge friendWorld(automatic, {}, [] { return std::optional{network::JoinedServer{2259, true}}; });
+    int friendPeer = 0;
+    std::string notice;
+    friendWorld.processOutgoing(&friendPeer, handshakeFrame(2225));
+    friendWorld.processOutgoing(&friendPeer, typedFrame(bedrock::protocol::TextPacketType::Raw));
+    check(!friendWorld.takeInjectedIncoming(&friendPeer, notice), "text that is not chat gives no notice");
+    check(friendWorld.processOutgoing(&friendPeer, typed).kind == network::OutgoingResult::Kind::Replace, "chat is still sent");
+    check(friendWorld.takeInjectedIncoming(&friendPeer, notice), "chat a player's world drops gives a notice");
+    auto const noticeFrame = network::parsePacketFrame(notice);
+    check(noticeFrame && noticeFrame->packetId == 9 && noticeFrame->payload.find("/tell") != std::string_view::npos,
+          "the notice names /tell");
+    if (noticeFrame) {
+        bedrock::protocol::BinaryReader reader{noticeFrame->payload};
+        auto const text = bedrock::protocol::Serializer<bedrock::protocol::TextPacket_<2225>, 2225>::deserialize(reader);
+        auto const* body = text ? std::get_if<bedrock::protocol::TextPacket_<2225>::MessageOnly>(&text->body) : nullptr;
+        check(body && body->type == bedrock::protocol::TextPacketType::SystemMessage, "the notice is a system message");
+    }
+    friendWorld.processOutgoing(&friendPeer, typed);
+    check(!friendWorld.takeInjectedIncoming(&friendPeer, notice), "the notice is given once per connection");
+
+    int serverPeer = 0;
+    newer.processOutgoing(&serverPeer, handshakeFrame(2225));
+    newer.processOutgoing(&serverPeer, typed);
+    check(!newer.takeInjectedIncoming(&serverPeer, notice), "a server gives no notice, since it takes unsigned chat");
+
     // A connection that needs no bridge says why in the log, once.
     std::vector<std::string> lines;
     network::LogSink sink;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/Config.h"
+#include "network/Messages.h"
 
 #include <atomic>
 #include <cstddef>
@@ -43,14 +44,23 @@ struct IncomingResult {
     Kind kind = Kind::Pass;
 };
 
+// The server a connection goes to, as auto mode found it.
+struct JoinedServer {
+    std::int32_t protocol = 0;
+    // Another player's world rather than a server.
+    bool playerHosted = false;
+
+    JoinedServer(std::int32_t protocol, bool playerHosted = false) : protocol(protocol), playerHosted(playerHosted) {}
+};
+
 struct Session;
 
 // The packet bridge for one game session: its settings, its log and one state per connection.
 // Connections are identified by their BatchedNetworkPeer address.
 class Bridge {
 public:
-    // Asked for the server's protocol when a connection starts in auto mode. May wait briefly.
-    using ServerProtocolSource = std::function<std::optional<std::int32_t>()>;
+    // Asked for the server when a connection starts in auto mode. May wait briefly.
+    using ServerProtocolSource = std::function<std::optional<JoinedServer>()>;
 
     Bridge(app::Config config, LogSink log, ServerProtocolSource serverProtocol = {});
     ~Bridge();
@@ -69,6 +79,8 @@ public:
     bool isBridged(void const* peer) const noexcept;
     // True after a translation error, when the connection is being closed.
     bool hasFailed(void const* peer) const noexcept;
+    // The language of the player on this connection, known once the game has sent its login.
+    Language language(void const* peer) const noexcept;
     void clearSessions() noexcept;
 
     app::Config const& config() const { return activeConfig; }
@@ -79,6 +91,7 @@ private:
     std::shared_ptr<Session> findSession(void const* peer) const;
     std::shared_ptr<Session> createSession(std::int32_t announcedClientProtocol);
     void failSession(Session& session);
+    void explainUnsignedChat(Session& session, int packetId, std::string_view payload);
     void logPacketOnce(Session& session, int packetId, bool incoming, char const* outcome);
     void logInfo(std::string const& message) noexcept;
     void logWarn(std::string const& message) noexcept;
@@ -98,6 +111,7 @@ void stop() noexcept;
 std::size_t closePeers(std::span<void const* const> peers) noexcept;
 bool isBridged(void const* peer) noexcept;
 bool hasFailed(void const* peer) noexcept;
+Language language(void const* peer) noexcept;
 
 OutgoingResult processOutgoing(void const* peer, std::string_view data) noexcept;
 IncomingResult processIncoming(void const* peer, std::string& data) noexcept;

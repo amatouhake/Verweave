@@ -30,6 +30,9 @@ struct Session {
     unsigned translationErrors = 0;
     // Set after a translation error. The connection is being closed: drop its packets.
     std::atomic<bool> failed{false};
+    // The host drops chat this client cannot have signed, and the player has not been told yet.
+    std::atomic<bool> chatUnexplained{false};
+    std::atomic<Language> language{Language::English};
 };
 
 namespace {
@@ -49,6 +52,7 @@ bool shouldLogPacket(Session& session, int packetId, bool incoming) {
 }
 
 constexpr int disconnectPacket = 5;
+constexpr int textPacket = 9;
 
 bool rewritesVersionPacket(int packetId) {
     return packetId == requestNetworkSettingsPacket || packetId == loginPacket;
@@ -126,6 +130,7 @@ std::shared_ptr<Session> Bridge::createSession(std::int32_t announcedClientProto
     if (!app::bridgeIsActive(activeConfig)) return nullptr;
 
     std::int32_t serverProtocol = activeConfig.targetProtocol;
+    bool playerHosted = false;
     if (activeConfig.mode == app::Mode::Auto) {
         auto const detected = serverProtocolSource ? serverProtocolSource() : std::nullopt;
         if (!detected) {
@@ -135,7 +140,8 @@ std::shared_ptr<Session> Bridge::createSession(std::int32_t announcedClientProto
             );
             return nullptr;
         }
-        serverProtocol = *detected;
+        serverProtocol = detected->protocol;
+        playerHosted = detected->playerHosted;
     }
 
     auto const decision = decideBridge(announcedClientProtocol, serverProtocol);
@@ -158,6 +164,7 @@ std::shared_ptr<Session> Bridge::createSession(std::int32_t announcedClientProto
     session->announcedTargetProtocol = decision.serverProtocol;
     session->clientWireProtocol = decision.clientWire;
     session->targetWireProtocol = decision.serverWire;
+    session->chatUnexplained = playerHosted && engine::chatNeedsSignature(decision.clientWire, decision.serverWire);
 
     if (decision.translates()) {
         try {
@@ -182,10 +189,11 @@ void Bridge::failSession(Session& session) {
     // Packets after a failed one can leave the client and the server out of step, which shows
     // up as rubber-banding or a lost inventory. Close the connection with a reason instead, as
     // Endweave does on a server.
-    auto const message = "Verweave could not translate a packet between this client (protocol "
-                       + std::to_string(session.announcedClientProtocol) + ") and the server (protocol "
-                       + std::to_string(session.announcedTargetProtocol)
-                       + "), so it closed the connection. Details are in mods/Verweave/logs/verweave.log.";
+    auto const message = translationFailedMessage(
+        session.language.load(),
+        session.announcedClientProtocol,
+        session.announcedTargetProtocol
+    );
     auto payload = engine::disconnectPayload(session.clientWireProtocol, message);
     if (!payload) {
         logErrorBounded("Could not build the disconnect message; packets on this connection are now dropped");
@@ -196,6 +204,17 @@ void Bridge::failSession(Session& session) {
         session.injectedIncoming.push_back(makePacketFrame(disconnectPacket, *payload));
     }
     logWarn("Closing the connection after a translation error");
+}
+
+void Bridge::explainUnsignedChat(Session& session, int packetId, std::string_view payload) {
+    if (packetId != textPacket || !session.chatUnexplained.load()) return;
+    if (!engine::isPlayerChat(session.clientWireProtocol, packetId, payload)) return;
+    if (!session.chatUnexplained.exchange(false)) return;
+    auto const notice =
+        engine::systemMessagePayload(session.clientWireProtocol, unsignedChatMessage(session.language.load()));
+    if (!notice) return;
+    std::lock_guard lock(session.injectionMutex);
+    session.injectedIncoming.push_back(makePacketFrame(textPacket, *notice));
 }
 
 OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view data) {
@@ -221,6 +240,9 @@ OutgoingResult Bridge::processOutgoingUnsafe(void const* peer, std::string_view 
         result.kind = OutgoingResult::Kind::Drop;
         return result;
     }
+
+    if (frame->packetId == loginPacket) session->language = loginLanguage(frame->payload);
+    explainUnsignedChat(*session, frame->packetId, frame->payload);
 
     std::string rewritten;
     std::string_view payload = frame->payload;
@@ -387,6 +409,15 @@ bool Bridge::isBridged(void const* peer) const noexcept {
     }
 }
 
+Language Bridge::language(void const* peer) const noexcept {
+    try {
+        auto const session = findSession(peer);
+        return session ? session->language.load() : Language::English;
+    } catch (...) {
+        return Language::English;
+    }
+}
+
 bool Bridge::hasFailed(void const* peer) const noexcept {
     try {
         auto const session = findSession(peer);
@@ -426,6 +457,11 @@ std::size_t closePeers(std::span<void const* const> peers) noexcept {
 bool isBridged(void const* peer) noexcept {
     auto bridge = currentBridge();
     return bridge && bridge->isBridged(peer);
+}
+
+Language language(void const* peer) noexcept {
+    auto bridge = currentBridge();
+    return bridge ? bridge->language(peer) : Language::English;
 }
 
 bool hasFailed(void const* peer) noexcept {

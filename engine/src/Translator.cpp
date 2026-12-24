@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <variant>
 
 namespace verweave::engine {
 
@@ -178,6 +179,28 @@ std::optional<std::string> disconnectPayload(std::int32_t wireProtocol, std::str
     auto encoded = bp::encode_<2259>(packet);
     if (!encoded) return std::nullopt;
     return std::move(*encoded);
+}
+
+bool isPlayerChat(std::int32_t wireProtocol, int packetId, std::string_view payload) {
+    if (packetId != bp::TextPacket::Id || wireProtocol < 2168 || wireProtocol >= signedChatSince) return false;
+    bp::BinaryReader in{payload};
+    auto const text = bp::Serializer<bp::TextPacket_<2225>, 2225>::deserialize(in);
+    if (!text) return false;
+    auto const* body = std::get_if<bp::TextPacket_<2225>::AuthorAndMessage>(&text->body);
+    return body && body->type == bp::TextPacketType::Chat;
+}
+
+std::optional<std::string> systemMessagePayload(std::int32_t wireProtocol, std::string_view message) {
+    if (wireProtocol < 2168 || wireProtocol >= signedChatSince) return std::nullopt;
+    bp::TextPacket_<2225> text;
+    text.body = bp::TextPacket_<2225>::MessageOnly{.type = bp::TextPacketType::SystemMessage, .message = std::string(message)};
+    auto encoded = bp::encode_<2225>(text);
+    if (!encoded) return std::nullopt;
+    return std::move(*encoded);
+}
+
+bool chatNeedsSignature(std::int32_t clientWire, std::int32_t serverWire) {
+    return clientWire < signedChatSince && serverWire >= signedChatSince;
 }
 
 } // namespace verweave::engine
