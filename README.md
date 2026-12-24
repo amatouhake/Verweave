@@ -22,7 +22,9 @@ Experimental. A localhost smoke test on 2026-12-21 successfully joined a vanilla
 Known limits:
 
 - Auto mode only finds the protocol of servers joined by address that answer `GET /v1/join` (NetherNet servers, such as BDS 26.50 and newer). For other servers, set `mode` to `"manual"` and the protocol before connecting, and set it back afterwards: in manual mode every remote connection is treated as that protocol.
-- Only servers added manually under "My Servers" are validated. Friends' worlds are refused by the client's own "game update required" check before any connection is attempted, and LAN-discovered entries fail during connection setup; both happen before the packet layer the mod translates. Realms and Featured Servers are unsupported.
+- Servers added manually under "My Servers" and friends' worlds are validated. LAN-discovered entries fail during connection setup, before the packet layer the mod translates. Realms and Featured Servers are unsupported.
+- Friends' worlds need auto mode. The game function involved has no name in the SDK, so Verweave looks it up by its code. In a game build where it is not found, the log says so, friends' worlds on another version stay refused by the game, and everything else works as usual.
+- In a friend's 26.70 world, other players cannot see what an older client types in chat. 26.70 has chat checked and signed by Microsoft's chat service, which an older client cannot do, and Verweave does not imitate the signature. Verweave says so the first time you chat; `/tell` works both ways. Chat from 26.70 players is shown in its redacted form, and Verweave does not check its signature. The 26.70 servers tested so far accept chat from older clients.
 - Packets with no counterpart in the other version are dropped, as Endweave does. A packet that fails to translate closes the connection, with a message on the disconnect screen that points to `verweave.log`; continuing would leave the client and the server out of step.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors. The exception is content the old client already ships behind an experiment: a 26.60 client on a 26.70 server is told to turn on "Drop 4 of 2026", so ice balls, icicles and ice crystals show as themselves.
 - Android and consoles are unsupported.
@@ -46,7 +48,7 @@ After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
 ```
 
 - `mode`:
-  - `"auto"` (default): when you join a server by address, Verweave asks it for its protocol (`GET /v1/join` on the server's port, the request the game itself makes for NetherNet servers) and, for a server added by name on the default port 19132, also `https://<name>/v1/join`, because some servers answer only there. The server's own port counts first. Verweave waits up to 1.5 seconds for the answer at the connection's first packet. A server on your own version, an unsupported version, or one that does not answer is left alone, and the log says why.
+  - `"auto"` (default): when you join a server by address, Verweave asks it for its protocol (`GET /v1/join` on the server's port, the request the game itself makes for NetherNet servers) and, for a server added by name on the default port 19132, also `https://<name>/v1/join`, because some servers answer only there. The server's own port counts first. Verweave waits up to 1.5 seconds for the answer at the connection's first packet. A server on your own version, an unsupported version, or one that does not answer is left alone, and the log says why. For a friend's world, the protocol comes from its entry in the friend list: Verweave shows a world it can translate to the game as being on the game's own version, and the game then joins the way it always does, with the host's own checks in place.
   - `"manual"`: every remote connection is translated to `target_protocol`, including servers still on the client's own version. Use it when auto mode cannot find a server's protocol.
   - `"off"`: every packet passes through unchanged.
 - `target_protocol`: the exact protocol the server expects in manual mode; auto mode ignores it. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.
@@ -55,6 +57,8 @@ After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
 The prototype's `"enabled": true` / `false` is still read when `mode` is absent, as `"manual"` / `"off"`, with a warning. Replace it with `mode`.
 
 Restart the client after editing the file.
+
+Messages Verweave shows in the game follow the game's language: Japanese, Simplified Chinese, Traditional Chinese, or English for every other language. The log is always in English.
 
 ## Dedicated server (prototype)
 
