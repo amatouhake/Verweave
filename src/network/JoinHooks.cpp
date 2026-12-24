@@ -28,6 +28,26 @@ void logInfo(std::string const& message) noexcept {
     } catch (...) {}
 }
 
+// Asks one place for its protocol and logs the answer.
+std::optional<std::int32_t> ask(JoinTarget const& target) {
+    auto const answer = httpGet(target.host, target.port, target.https, "/v1/join", probeTimeoutMs);
+    std::optional<std::int32_t> protocol;
+    if (answer.ok && answer.status >= 200 && answer.status < 300) protocol = parseJoinStatusProtocol(answer.body);
+    auto const where = (target.https ? "https://" : "") + urlHost(target.host) + ":" + std::to_string(target.port);
+    if (protocol) {
+        logInfo(
+            "Auto mode: " + where + " reports protocol " + std::to_string(*protocol) + " ("
+            + std::to_string(answer.elapsedMs) + " ms)"
+        );
+    } else if (!answer.ok) {
+        logInfo("Auto mode: " + where + " did not answer /v1/join: " + answer.error);
+    } else {
+        logInfo("Auto mode: " + where + " answered /v1/join with HTTP " + std::to_string(answer.status)
+                + " and no protocol");
+    }
+    return protocol;
+}
+
 void probe(::Social::GameConnectionInfo const& connection) noexcept {
     try {
         std::string const ip = connection.mHostIpAddress;
@@ -40,23 +60,22 @@ void probe(::Social::GameConnectionInfo const& connection) noexcept {
         }
         auto const started = slot.beginFor(*target);
         if (!started) return;
+        if (auto const named = resolveNameTarget(url, connection.mPort); named && *named != *target) {
+            slot.expectFallback(*started);
+            std::thread([target = *named, number = *started] {
+                std::optional<std::int32_t> protocol;
+                try {
+                    protocol = ask(target);
+                } catch (...) {}
+                slot.finishFallback(number, protocol);
+            }).detach();
+        }
         std::thread([target = *target, number = *started] {
-            auto const answer = httpGet(target.host, target.port, target.https, "/v1/join", probeTimeoutMs);
             std::optional<std::int32_t> protocol;
-            if (answer.ok && answer.status >= 200 && answer.status < 300) protocol = parseJoinStatusProtocol(answer.body);
+            try {
+                protocol = ask(target);
+            } catch (...) {}
             slot.finish(number, protocol);
-            auto const where = target.host + ":" + std::to_string(target.port);
-            if (protocol) {
-                logInfo(
-                    "Auto mode: " + where + " reports protocol " + std::to_string(*protocol) + " ("
-                    + std::to_string(answer.elapsedMs) + " ms)"
-                );
-            } else if (!answer.ok) {
-                logInfo("Auto mode: " + where + " did not answer /v1/join: " + answer.error);
-            } else {
-                logInfo("Auto mode: " + where + " answered /v1/join with HTTP " + std::to_string(answer.status)
-                        + " and no protocol");
-            }
         }).detach();
     } catch (...) {
         logInfo("Auto mode: could not ask the server for its protocol");

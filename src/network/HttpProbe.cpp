@@ -1,5 +1,7 @@
 #include "network/HttpProbe.h"
 
+#include "network/ServerProtocol.h"
+
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -61,7 +63,7 @@ HttpProbeResult httpGet(
         }
         WinHttpSetTimeouts(session.value, timeoutMs, timeoutMs, timeoutMs, timeoutMs);
 
-        Handle connection{WinHttpConnect(session.value, widen(host).c_str(), static_cast<INTERNET_PORT>(port), 0)};
+        Handle connection{WinHttpConnect(session.value, widen(urlHost(host)).c_str(), static_cast<INTERNET_PORT>(port), 0)};
         if (!connection.value) {
             result.error = lastError("WinHttpConnect");
             return finish();

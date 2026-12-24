@@ -122,10 +122,13 @@ target("VerweaveTests")
         "tests/**.cpp",
         "src/app/Config.cpp",
         "src/network/BridgeDecision.cpp",
+        "src/network/HttpProbe.cpp",
         "src/network/ServerProtocol.cpp",
         "src/network/VersionBridge.cpp"
     )
     if is_plat("windows") then
+        add_defines([[VERWEAVE_VERSION="test"]])
+        add_syslinks("winhttp")
         add_cxflags("/utf-8", "/W4", "/bigobj")
         set_toolchains("clang-cl")
     end
