@@ -41,7 +41,7 @@ ConfigParseResult parseConfig(std::string_view text) {
         if (mode) result.config.mode = *mode;
         else result.warnings.push_back("mode must be \"off\", \"manual\" or \"auto\"; the default was used");
     }
-    // `enabled` is the setting from the Noboundaries prototype. It still works when `mode` is absent.
+    // `enabled` is the older form of `mode`. It still works when `mode` is absent.
     if (auto it = json.find("enabled"); it != json.end()) {
         if (modeIt != json.end()) {
             result.warnings.push_back("enabled is ignored because mode is set; remove enabled");

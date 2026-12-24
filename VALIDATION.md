@@ -1,6 +1,6 @@
 # Validation
 
-The mod was called Noboundaries until 2026-12-22. Records from before that keep the old names (`Noboundaries.dll`, `mods/Noboundaries/`, `noboundaries.log`, `"enabled"`); they are left as they were written. `"enabled": true` there corresponds to `"mode": "manual"` now.
+The first two records (2026-12-21 and 2026-12-22) are of a build made under an earlier working name; they are written here with the current name, and the hash is that of the original file. `"enabled": true` in them corresponds to `"mode": "manual"` now.
 
 ## 2026-12-21: protocol 2225 client on a protocol 2259 server
 
@@ -8,8 +8,8 @@ Result: **passed for a local vanilla server smoke test**.
 
 Build under test:
 
-- Noboundaries working tree after the unified-memory-operator fix
-- Deployed `Noboundaries.dll` SHA-256: `2D2491ABCFC88D1BE80E3CEB21269E9127604435FDD8D5BFCB14B589864F951E`
+- Verweave working tree after the unified-memory-operator fix
+- Deployed `Verweave.dll` SHA-256: `2D2491ABCFC88D1BE80E3CEB21269E9127604435FDD8D5BFCB14B589864F951E`
 
 Environment:
 
@@ -33,10 +33,10 @@ Observed in game:
 Log evidence:
 
 - The server accepted and spawned the player twice: at 23:41 and again at 23:49, followed in each case by a normal disconnect.
-- Noboundaries logged `Bridging protocol 2225 to 2259 (wire 2225 -> 2259)` at each connection.
+- Verweave logged `Bridging protocol 2225 to 2259 (wire 2225 -> 2259)` at each connection.
 - The first translated packet types included `networksettings`, `resourcepackstack`, `startgame`, `itemregistrypacket`, `biomedefinitionlist`, `creativecontent`, `inventorycontent`, `craftingdata`, `fullchunkdata`, `subchunkpacket`, `playerauthinputpacket`, `inventorytransaction`, `itemstackrequest`, `itemstackresponse`, and `text` in the expected clientbound/serverbound directions.
-- The Noboundaries logs contained no warning, error, translation failure, or dropped-packet message during the joins or play session.
-- The game log contained no Noboundaries error. Lamium and arke logged normal startup and runtime messages.
+- The Verweave logs contained no warning, error, translation failure, or dropped-packet message during the joins or play session.
+- The game log contained no Verweave error. Lamium and arke logged normal startup and runtime messages.
 
 Not covered by this smoke test:
 
@@ -52,7 +52,7 @@ Result: **passed for a direct server entry against an authentication-required se
 
 Build under test:
 
-- Same deployed `Noboundaries.dll` as the first test, SHA-256 `2D2491ABCFC88D1BE80E3CEB21269E9127604435FDD8D5BFCB14B589864F951E` (verified unchanged)
+- Same deployed `Verweave.dll` as the first test, SHA-256 `2D2491ABCFC88D1BE80E3CEB21269E9127604435FDD8D5BFCB14B589864F951E` (verified unchanged)
 
 Environment:
 
@@ -69,7 +69,7 @@ Observed in game:
 Log evidence:
 
 - The two direct joins (15:32:05 and 15:33:57) each logged `Bridging protocol 2225 to 2259` followed by clean two-way translation including `startgame`, `itemregistrypacket`, `fullchunkdata`, `subchunkpacket`, `playerauthinputpacket`, `inventorytransaction` and both directions of `text`. No warning, error, translation failure or dropped packet appears in either session.
-- The LAN attempts produced no Noboundaries log activity at all: no bridging message and no packets. The connection never reached the first Bedrock packet, so the failure is in NetherNet/WebRTC session establishment, below the packet protocol the mod rewrites and translates.
+- The LAN attempts produced no Verweave log activity at all: no bridging message and no packets. The connection never reached the first Bedrock packet, so the failure is in NetherNet/WebRTC session establishment, below the packet protocol the mod rewrites and translates.
 
 Interpretation:
 
@@ -90,7 +90,7 @@ Result: **passed on localhost; every join reached the world without changing the
 
 Build under test:
 
-- Verweave built from `main` at `fa2c627`, installed as `mods/Verweave/` with `mods/Noboundaries/` moved out of `mods/`
+- Verweave built from `main` at `fa2c627`, installed as `mods/Verweave/` with the earlier build moved out of `mods/`
 - `Verweave.dll` SHA-256: `FAAF29D8A08DE73CDC350ABD8784AD30E160E5947C086F7CD0E7A8D224070399`
 
 Environment:

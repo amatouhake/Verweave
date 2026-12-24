@@ -1,7 +1,5 @@
 # Verweave agent guide
 
-Verweave was called Noboundaries until 2026-12-22. Older records and branches use the old name.
-
 Verweave is a Windows x64 LeviLamina Client mod (C++23, clang-cl, xmake) that bridges Minecraft Bedrock protocol versions inside the client. `server/` holds a prototype that does the same inside a LeviLamina dedicated server.
 
 ## Build and test
