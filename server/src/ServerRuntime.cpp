@@ -1,6 +1,5 @@
-#include "ServerHooks.h"
-
 #include "app/Config.h"
+#include "network/HostPeerHooks.h"
 #include "network/VersionBridge.h"
 #include "verweave/Translator.h"
 
@@ -13,6 +12,8 @@
 
 #include <filesystem>
 #include <fstream>
+#include <memory>
+#include <optional>
 #include <sstream>
 
 namespace verweave::server {
@@ -66,10 +67,11 @@ public:
         log.info = [this](std::string const& message) { mod.getLogger().info(message); };
         log.warn = [this](std::string const& message) { mod.getLogger().warn(message); };
         log.error = [this](std::string const& message) { mod.getLogger().error(message); };
-        network::start(config, std::move(log), [protocol] { return std::optional<std::int32_t>{protocol}; });
+        auto bridge = std::make_shared<network::Bridge>(config, std::move(log), [protocol] {
+            return std::optional<network::JoinedServer>{protocol};
+        });
 
-        if (std::string error; !installServerHooks(error)) {
-            network::stop();
+        if (std::string error; !network::installHostPeerHooks(std::move(bridge), error)) {
             mod.getLogger().error("Verweave could not install its network hooks: {}", error);
             return false;
         }
@@ -84,11 +86,10 @@ public:
 
     bool disable() {
         // Players on another version cannot be understood once the hooks are gone, so they leave first.
-        if (auto const count = disconnectBridgedClients(); count != 0) {
+        if (auto const count = network::disconnectBridgedClients(); count != 0) {
             mod.getLogger().info("Disconnected {} client(s) on another version", count);
         }
-        bool const removed = uninstallServerHooks();
-        network::stop();
+        bool const removed = network::uninstallHostPeerHooks();
         if (!removed) mod.getLogger().error("Verweave could not remove one or more network hooks");
         return removed;
     }

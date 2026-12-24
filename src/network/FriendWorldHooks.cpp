@@ -2,12 +2,12 @@
 
 #include "app/Runtime.h"
 #include "network/BridgeDecision.h"
+#include "network/GameCode.h"
 #include "network/HostProtocols.h"
 #include "verweave/Translator.h"
 
 #include "ll/api/Versions.h"
 #include "ll/api/memory/Hook.h"
-#include "ll/api/memory/Signature.h"
 #include "mc/client/social/MultiplayerGameInfo.h"
 #include "mc/network/GameConnectionInfo.h"
 #include "mc/network/MinecraftPacketIds.h"
@@ -15,14 +15,6 @@
 #include "mc/network/NetworkSystem.h"
 #include "mc/network/Packet.h"
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-
-#include <cstddef>
-#include <cstring>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -128,37 +120,9 @@ LL_TYPE_INSTANCE_HOOK(
     firstPacketHost.clear();
 }
 
-// The .text section of the game's executable.
-std::span<std::byte> gameCode() {
-    auto* const base = reinterpret_cast<std::byte*>(GetModuleHandleW(nullptr));
-    if (!base) return {};
-    auto const* const dos = reinterpret_cast<IMAGE_DOS_HEADER const*>(base);
-    auto const* const nt = reinterpret_cast<IMAGE_NT_HEADERS64 const*>(base + dos->e_lfanew);
-    auto const* section = IMAGE_FIRST_SECTION(nt);
-    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
-        if (std::memcmp(section->Name, ".text\0\0", 8) == 0) {
-            return {base + section->VirtualAddress, section->Misc.VirtualSize};
-        }
-    }
-    return {};
-}
-
 bool findReadSession(std::string& error) {
-    if (readSessionTarget) return true;
-    auto const signature = ll::memory::Signature::parse(readSessionCode);
-    auto const code = gameCode();
-    auto* const found = code.empty() ? nullptr : static_cast<std::byte*>(signature.view().resolve(code, true));
-    if (!found) {
-        error = "this game build has no known function that reads a friend's session";
-        return false;
-    }
-    auto const rest = code.subspan(static_cast<std::size_t>(found - code.data()) + 1);
-    if (signature.view().resolve(rest, true)) {
-        error = "more than one function in this game build looks like the one that reads a friend's session";
-        return false;
-    }
-    readSessionTarget = found;
-    return true;
+    if (!readSessionTarget) readSessionTarget = findGameFunction(readSessionCode, "reads a friend's session", error);
+    return readSessionTarget != nullptr;
 }
 
 } // namespace

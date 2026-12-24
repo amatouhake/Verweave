@@ -1,11 +1,14 @@
 #include "app/Runtime.h"
 
 #include "network/FriendWorldHooks.h"
+#include "network/HostPeerHooks.h"
+#include "network/HostSessionHooks.h"
 #include "network/JoinHooks.h"
 #include "network/NetworkHooks.h"
 #include "network/VersionBridge.h"
 #include "verweave/Translator.h"
 
+#include "ll/api/Versions.h"
 #include "ll/api/io/FileSink.h"
 #include "ll/api/io/PatternFormatter.h"
 #include "ll/api/io/RotatePolicy.h"
@@ -127,6 +130,8 @@ bool Runtime::enable() {
         }
     }
 
+    startHosting();
+
     auto supported = engine::supportedProtocolVersions();
     std::string versions;
     for (auto const version : supported) {
@@ -145,7 +150,50 @@ bool Runtime::enable() {
     return true;
 }
 
+// Trial: friends on 26.70 join a world opened in this game.
+void Runtime::startHosting() {
+    if (!activeConfig.shareWorldAs2670) return;
+    auto& logger = mod.getLogger();
+    if (activeConfig.mode != Mode::Auto) {
+        logger.warn("\"share_world_as_26_70\" needs \"mode\": \"auto\", so your worlds are published as usual");
+        return;
+    }
+    network::LogSink log;
+    log.info = [this](std::string const& message) { mod.getLogger().info("Hosted world: {}", message); };
+    log.warn = [this](std::string const& message) { mod.getLogger().warn("Hosted world: {}", message); };
+    log.error = [this](std::string const& message) { mod.getLogger().error("Hosted world: {}", message); };
+    std::int32_t const own = ll::getNetworkProtocolVersion();
+    auto bridge = std::make_shared<network::Bridge>(activeConfig, std::move(log), [own] {
+        return std::optional<network::JoinedServer>{own};
+    });
+
+    // The bridge first: nobody may be invited in before their packets can be translated.
+    std::string error;
+    if (!network::installHostPeerHooks(std::move(bridge), error)) {
+        logger.warn("Your worlds are published as usual, because the host's bridge is not available: {}", error);
+        return;
+    }
+    if (!network::installHostSessionHooks(error)) {
+        logger.warn("Your worlds are published as usual: {}", error);
+        if (!network::uninstallHostPeerHooks()) logger.error("Verweave could not remove one or more host hooks");
+        return;
+    }
+    logger.info(
+        "Worlds you open are published as 1.26.70 (protocol 2259). Friends on this game's own version cannot join "
+        "them without Verweave while this is on."
+    );
+}
+
 bool Runtime::disable() {
+    if (!network::uninstallHostSessionHooks()) {
+        mod.getLogger().error("Verweave could not remove one or more session hooks");
+    }
+    if (auto const guests = network::bridgedClientCount(); guests != 0) {
+        mod.getLogger().warn("{} friend(s) on another version will lose their connection to your world", guests);
+    }
+    if (!network::uninstallHostPeerHooks()) {
+        mod.getLogger().error("Verweave could not remove one or more host hooks");
+    }
     // First, so that no world is shown as joinable once the bridge is gone.
     if (!network::uninstallFriendWorldHooks()) {
         mod.getLogger().error("Verweave could not remove one or more friend world hooks");

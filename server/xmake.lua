@@ -85,6 +85,7 @@ target("Verweave")
         path.join(root, "src", "app", "Config.cpp"),
         path.join(root, "src", "app", "MemoryOperators.cpp"),
         path.join(root, "src", "network", "BridgeDecision.cpp"),
+        path.join(root, "src", "network", "HostPeerHooks.cpp"),
         path.join(root, "src", "network", "Messages.cpp"),
         path.join(root, "src", "network", "VersionBridge.cpp")
     )
