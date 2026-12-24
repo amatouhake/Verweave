@@ -1,4 +1,4 @@
--- Verweave for a LeviLamina dedicated server (prototype). A project of its own, so the client's
+-- Verweave for a LeviLamina dedicated server. A project of its own, so the client's
 -- xmake-requires.lock and build directory stay as they are. Run it inside server/ and
 -- keep "-P .": without it xmake uses the client's project in the parent directory.
 --   cd server

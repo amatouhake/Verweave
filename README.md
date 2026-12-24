@@ -6,7 +6,7 @@
 
 Verweave is an experimental LeviLamina Client mod for Minecraft: Bedrock Edition. It translates Bedrock protocol packets inside the client so a client kept on an older LeviLamina-supported version can try to join a server running a newer protocol.
 
-There is also a prototype for the other side: a mod for a LeviLamina dedicated server that lets clients on another version join it. See [Dedicated server](#dedicated-server-prototype).
+There is also a mod for the other side: it lets clients on another version join a LeviLamina dedicated server. See [Dedicated server](#dedicated-server).
 
 The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a 1.26.70 server (protocol 2259). The translation engine is Endweave's C++ engine, built without Endstone, together with the EndstoneMC bedrock-protocol codec library. Verweave is not an EndstoneMC project and is not endorsed by EndstoneMC.
 
@@ -21,7 +21,7 @@ The first target is a Minecraft Bedrock 1.26.60 client (protocol 2225) joining a
 
 ## Status
 
-Experimental; releases are pre-releases for now, the client mod as a beta and the dedicated server mod as a prototype. Everything below was checked with a 1.26.60 client, in short sessions:
+Experimental; both mods are in beta, and releases are pre-releases for now. Everything below was checked with a 1.26.60 client, in short sessions:
 
 - Joining 1.26.70 and 1.26.71 servers on the same PC, and one public 1.26.70 server across the Internet
 - Joining a friend's 1.26.70 world from the friend list
@@ -51,7 +51,7 @@ You need Windows x64, Minecraft 1.26.60 and LeviLamina Client 26.60.8 or later i
 
 A `.mcmod` file is a ZIP, so you can also rename it to `.zip` and extract its contents into `<LeviLauncher instance>/mods/Verweave/`.
 
-To update, do the same with the new file. Importing over an installed version can remove `config/`, so keep a copy of `config.json` if you changed it; extracting by hand leaves it alone. For the dedicated server, see [below](#dedicated-server-prototype).
+To update, do the same with the new file. Importing over an installed version can remove `config/`, so keep a copy of `config.json` if you changed it; extracting by hand leaves it alone. For the dedicated server, see [below](#dedicated-server).
 
 To uninstall, close the game and delete `<instance>/mods/Verweave/`. This also deletes your settings and logs.
 
@@ -100,9 +100,9 @@ With `"share_world_as_26_70": true` and `"mode": "auto"`, a world you open in th
 
 Long sessions, several guests at once and invites have not been tested.
 
-## Dedicated server (prototype)
+## Dedicated server
 
-`server/` builds Verweave for a LeviLamina dedicated server. It translates for each client whose version differs from the server's, so those players need no mod. It has been tested with one 1.26.70 client on a local 1.26.60 server, joined by address, in short sessions; see `VALIDATION.md` for what is not covered yet.
+`server/` builds Verweave for a LeviLamina dedicated server. It translates for each client whose version differs from the server's, so those players need no mod. It has been tested with one 1.26.70 client on a local 1.26.60 server, joined by address, in short sessions. Not tested: `online-mode=true`, players joining over the Internet, 1.26.71 clients, and several players at once; see `VALIDATION.md`.
 
 - A client announces its protocol in its first packet and the server knows its own, so there is no protocol to set. Clients on the server's own version are left alone.
 - The server mod reads the same `config.json`, in the server's `mods/Verweave/config/`. `mode` is `"auto"` or `"off"`; `"manual"` is treated as `"auto"`, and `target_protocol` is not used.
