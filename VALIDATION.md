@@ -268,10 +268,11 @@ Not covered by this test:
 - The disconnect after a packet that cannot be translated. It was changed after this test and has only a unit test for the bridge half.
 - `online-mode=true`, a 26.71 client, joining from the LAN list, and joining over the internet
 
-### Turning the mod off with a translated player connected
+### Turning the mod off and on again with a translated player
 
 Result: **passed once**, with the build merged as `cbacc9b`. SHA-256: `2D204B4B88D0C68433ABBDA192DEFB5DB28A5F258E2357DFD69FCACBDFC4A037`. Same server as above; the client joined with protocol 2259.
 
 - `ll disable Verweave` disconnected the player at once. The game showed "Verweave was turned off on this server, and your game is on another version."
 - The server log has the translated `disconnect (5)`, `Disconnected 1 client(s) on another version`, and then the player's disconnect. The server kept running with no players left.
-- Not covered: a player on the server's own version staying connected, several players at once, and turning the mod on again.
+- `ll enable Verweave` about two minutes later, without restarting the server, let the same player join again. The log has a new `Bridging protocol` line and no translation error in the 17 seconds until the player left.
+- Not covered: a player on the server's own version staying connected, and several players at once.
