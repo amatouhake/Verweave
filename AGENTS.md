@@ -25,7 +25,7 @@ xmake build -P . Verweave
 
 - `src/app`: mod lifecycle and configuration
 - `src/network`: packet frame parsing, per-connection translation state and LeviLamina hooks
-- `server`: the dedicated server mod: its own `xmake.lua` and lock, hooks and lifecycle. It shares `engine`, `src/app/Config` and `src/network/{BridgeDecision,VersionBridge}` with the client, and `VersionBridge` names directions from the client's side
+- `server`: the dedicated server mod: its own `xmake.lua` and lock, its lifecycle. It shares `engine`, `src/app/Config` and `src/network/{BridgeDecision,HostPeerHooks,Messages,VersionBridge}` with the client, and `VersionBridge` names directions from the client's side
 - `engine`: the small native facade over Endweave
 - `third_party/endweave`: Apache-2.0 translation engine and mappings
 - `third_party/bedrock-protocol`: MIT protocol schema/compiler/runtime

@@ -21,6 +21,7 @@ Experimental, with no release yet. Everything below was checked with a 1.26.60 c
 
 - Joining 1.26.70 and 1.26.71 servers on the same PC, and one public 1.26.70 server across the Internet
 - Joining a friend's 1.26.70 world from the friend list
+- A friend on an unmodified 1.26.70 joining a world opened in the 1.26.60 game, with [a setting that is off by default](#letting-2670-friends-join-your-world)
 - Moving, placing and breaking blocks, chat (with the limit below) and loading chunks
 
 `VALIDATION.md` has the details and what is not covered; long sessions are not. Use Verweave first only on your own server or a server whose owner allows client modifications. Do not use it on Featured Servers or other servers where modified clients or translated traffic break the rules.
@@ -33,6 +34,7 @@ Known limits:
 - In a friend's 26.70 world, other players cannot see what an older client types in chat. 26.70 has chat checked and signed by Microsoft's chat service, which an older client cannot do, and Verweave does not imitate the signature. Verweave says so the first time you chat; `/tell` works both ways. Chat from 26.70 players is shown in its redacted form, and Verweave does not check its signature. The 26.70 servers tested so far accept chat from older clients.
 - Packets with no counterpart in the other version are dropped, as Endweave does. A packet that fails to translate closes the connection, with a message on the disconnect screen that points to `verweave.log`; continuing would leave the client and the server out of step.
 - New blocks, items and entities are represented by the fallbacks Endweave provides, or are absent when no fallback exists. The old client still lacks their new textures, localized names, sounds and behaviors. The exception is content the old client already ships behind an experiment: a 26.60 client on a 26.70 server is told to turn on "Drop 4 of 2026", so ice balls, icicles and ice crystals show as themselves.
+- Letting 26.70 friends into your own world has limits of its own; see [below](#letting-2670-friends-join-your-world).
 - Android and consoles are unsupported.
 
 ## Install
@@ -57,7 +59,8 @@ After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
 {
   "mode": "auto",
   "target_protocol": 2259,
-  "log_packets": false
+  "log_packets": false,
+  "share_world_as_26_70": false
 }
 ```
 
@@ -67,12 +70,25 @@ After the first launch, edit `<instance>/mods/Verweave/config/config.json`:
   - `"off"`: every packet passes through unchanged.
 - `target_protocol`: the exact protocol the server expects in manual mode; auto mode ignores it. `2259` is Bedrock 26.70. Hotfix numbers one above a supported protocol are routed to that protocol's wire format while the exact number is still sent in the login handshake.
 - `log_packets`: logs the first translated or dropped packet of each packet type. Keep this off during normal play; movement packets are frequent.
+- `share_world_as_26_70`: lets friends on 26.70 join worlds you open; see [below](#letting-2670-friends-join-your-world). Off when absent, and a new `config.json` does not contain it, so add the line yourself.
 
 The older setting `"enabled": true` / `false` is still read when `mode` is absent, as `"manual"` / `"off"`, with a warning. Replace it with `mode`.
 
 Restart the client after editing the file.
 
 Messages Verweave shows in the game follow the game's language: Japanese, Simplified Chinese, Traditional Chinese, or English for every other language. The log is always in English.
+
+## Letting 26.70 friends join your world
+
+With `"share_world_as_26_70": true` and `"mode": "auto"`, a world you open in the 26.60 game is published to your friends as 1.26.70, and Verweave translates for each friend who joins on that version. They need no mod.
+
+- Only the published version and protocol number change. Who may join, the Xbox sign-in and the host's own checks stay with the game.
+- While it is on, friends on 26.60 without Verweave are expected to be refused, because the world looks newer than their game. Turn it off to play with them.
+- It works only in game build 1.26.60.05, the one it was made for. Where the game function is not found, the log says so and your worlds are published as usual.
+- If you run `ll disable Verweave` while a 26.70 friend is in your world, the friend loses the connection without an explanation. Closing the world shows the usual message.
+- `verweave.log` says `Hosted world: published as 1.26.70 (protocol 2259)` when it takes effect.
+
+Long sessions, several guests at once and invites have not been tested.
 
 ## Dedicated server (prototype)
 

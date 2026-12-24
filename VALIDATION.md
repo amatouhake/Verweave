@@ -325,3 +325,38 @@ Result: **joined and rejoined**, with the client build of `feat/friend-worlds`. 
 - An earlier build of the same branch joined the 26.70 transfer lobby and the server behind it.
 - Two connections shortly before had no address and a host that was not in the friend list, so they were passed through unchanged, and joining failed. As far as the player remembers, that was a Featured Server, which Verweave does not support.
 - Not covered with this build: seeing the friend's chat, which worked with the trial build above, and the English and Chinese notices.
+
+## 2026-12-24: a 26.70 friend in a world opened on 26.60
+
+Result: **joined, played and rejoined**, with `share_world_as_26_70` on. The friend and the world are not named here.
+
+Build under test: client build of `94292cb`, the first commit of this change; only a comment and documents changed after it. SHA-256: `50E08F8906EAE1107A437F9DE00F10FF3526DA3769DC8C6F5F3E639651922463`
+
+- Host: 1.26.60.05, protocol 2225, `"mode": "auto"`, `log_packets: true`
+- Guest: 1.26.70 without mods, protocol 2259
+
+Alone first: a world opened with the setting on played as usual. The log has the line that it was published as protocol 2259, and the host's own connection was not translated.
+
+With the friend, as the player reported:
+
+- Chat in both directions, movement, placing and breaking blocks, a chest, and handing items over all worked.
+- After leaving and joining again, the friend's inventory, game mode and position were kept.
+- When the host closed the world, the friend saw the usual message that the host had disconnected them.
+
+The log has three joins in about four minutes, each bridged 2259 to 2225, and the translated `disconnect (5)` at the end. It has no warning, error or dropped packet.
+
+Not covered:
+
+- Several guests at once, long sessions and joining through an invite
+- Friends on 26.60 while the setting is on, with or without Verweave
+- `ll disable Verweave` while a friend is in the world
+
+### The dedicated server mod after its hooks moved
+
+Result: **passed for one player at a time**, with the server build of the same commit. SHA-256: `ADCA45A757AD4273C407F9E4F58B77E1751C1AB76A7F27611936F0B7DDB05CBE`. The server mod's hooks moved to `src/network` in this change, so it was checked again on the 1.26.60.6 server of the earlier server test, joined by address.
+
+- A 26.70 client without mods joined and was bridged 2259 to 2225. The player reported no problem with moving, placing and breaking blocks, and chat.
+- `ll disable Verweave` disconnected that player at once, with the explanation in Japanese, the game's language. After `ll enable Verweave` the same client joined again and was bridged.
+- A 26.60 client joined with Verweave and then without it, and the player reported no problem with either. The log says both connections passed through unchanged.
+- The log has no warning, error or dropped packet.
+- Not covered: several players at once, and the English and Chinese explanations.

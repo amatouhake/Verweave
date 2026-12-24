@@ -14,6 +14,8 @@ void testConfig() {
     check(bridgeIsActive(empty.config), "auto mode is active");
     check(empty.config.targetProtocol == 2259, "target defaults to Bedrock 26.70");
     check(!empty.config.logPackets, "packet logging defaults off");
+    check(!empty.config.shareWorldAs2670, "sharing a world as 26.70 defaults off");
+    check(!parseConfig(defaultConfigText()).config.shareWorldAs2670, "a new config does not share a world as 26.70");
 
     auto parsed = parseConfig("{\"mode\":\"manual\",\"target_protocol\":2225,\"log_packets\":true}");
     check(parsed.warnings.empty(), "valid config has no warnings");
@@ -21,6 +23,11 @@ void testConfig() {
     check(bridgesToTarget(parsed.config), "manual mode bridges");
     check(parsed.config.targetProtocol == 2225, "target protocol parses");
     check(parsed.config.logPackets, "packet logging parses");
+
+    auto shared = parseConfig("{\"share_world_as_26_70\":true}");
+    check(shared.warnings.empty() && shared.config.shareWorldAs2670, "sharing a world as 26.70 parses");
+    auto badShare = parseConfig("{\"share_world_as_26_70\":\"yes\"}");
+    check(badShare.warnings.size() == 1 && !badShare.config.shareWorldAs2670, "a wrong type leaves sharing off");
 
     auto automatic = parseConfig("{\"mode\":\"auto\"}");
     check(automatic.warnings.empty(), "auto mode has no warnings");

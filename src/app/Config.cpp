@@ -68,6 +68,10 @@ ConfigParseResult parseConfig(std::string_view text) {
         if (it->is_boolean()) result.config.logPackets = it->get<bool>();
         else result.warnings.push_back("log_packets must be a boolean; the default was used");
     }
+    if (auto it = json.find("share_world_as_26_70"); it != json.end()) {
+        if (it->is_boolean()) result.config.shareWorldAs2670 = it->get<bool>();
+        else result.warnings.push_back("share_world_as_26_70 must be a boolean; the default was used");
+    }
     return result;
 }
 

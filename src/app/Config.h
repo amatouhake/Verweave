@@ -18,6 +18,8 @@ struct Config {
     Mode mode = Mode::Auto;
     std::int32_t targetProtocol = 2259; // Bedrock 26.70; used in manual mode
     bool logPackets = false;
+    // Publish the player's own world as 26.70 and translate for the friends who join it.
+    bool shareWorldAs2670 = false;
 };
 
 struct ConfigParseResult {

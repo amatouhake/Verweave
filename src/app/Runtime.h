@@ -18,6 +18,8 @@ public:
     Config const& config() const { return activeConfig; }
 
 private:
+    void startHosting();
+
     ll::mod::NativeMod& mod = *ll::mod::NativeMod::current();
     Config activeConfig;
     bool hooksInstalled = false;
